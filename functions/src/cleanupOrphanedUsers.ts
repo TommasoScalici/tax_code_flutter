@@ -21,8 +21,8 @@ interface CleanupReport {
 
 /**
  * Pulisce i documenti utente orfani o vuoti in Firestore:
- * 1. Documenti il cui UID non esiste più in Firebase Auth.
- * 2. Documenti con dati anagrafici vuoti (ospiti) e nessuna sottocollezione contatti.
+ * 1. Documenti (inclusi eventuali documenti fantasma con sole sottocollezioni) il cui UID non esiste più in Firebase Auth.
+ * 2. Documenti di utenti realmente anonimi in Auth (`providerData` vuoto) con dati anagrafici vuoti e nessun contatto.
  *
  * @param dryRun Se true (default), simula la pulizia senza cancellare nulla.
  */
@@ -34,10 +34,10 @@ export async function cleanupOrphanedUsers(
   );
 
   const usersCollection = db.collection("users");
-  const snapshot = await usersCollection.get();
+  const docRefs = await usersCollection.listDocuments();
 
   const report: CleanupReport = {
-    scanned: snapshot.size,
+    scanned: docRefs.length,
     validUsers: 0,
     orphanedAuthNotFound: [],
     emptyGuestRecords: [],
@@ -45,14 +45,12 @@ export async function cleanupOrphanedUsers(
     dryRun,
   };
 
-  for (const doc of snapshot.docs) {
-    const uid = doc.id;
-    const data = doc.data();
+  for (const docRef of docRefs) {
+    const uid = docRef.id;
 
-    let authUserExists: boolean;
+    let userRecord: Awaited<ReturnType<typeof auth.getUser>> | null;
     try {
-      await auth.getUser(uid);
-      authUserExists = true;
+      userRecord = await auth.getUser(uid);
       report.validUsers++;
     } catch (err: unknown) {
       if (
@@ -61,38 +59,47 @@ export async function cleanupOrphanedUsers(
         "code" in err &&
         (err as { code: string }).code === "auth/user-not-found"
       ) {
-        authUserExists = false;
+        userRecord = null;
       } else {
         console.error(`Errore verifica Auth per UID ${uid}:`, err);
         continue;
       }
     }
 
-    // Se l'utente NON esiste più in Firebase Auth
-    if (!authUserExists) {
+    // Se l'utente NON esiste più in Firebase Auth (inclusi doc fantasma con sole sottocollezioni)
+    if (userRecord === null) {
       report.orphanedAuthNotFound.push(uid);
       console.log(`[ORPHAN] Utente non trovato in Auth: ${uid}`);
 
       if (!dryRun) {
-        await db.recursiveDelete(doc.ref);
+        await db.recursiveDelete(docRef);
         report.deleted++;
       }
       continue;
     }
 
-    // Se l'utente esiste ma è un guest con campi vuoti e 0 contatti
+    // Verifica solo account realmente anonimi in Auth per evitare falsi positivi su utenti con provider
+    if (userRecord.providerData.length > 0) {
+      continue;
+    }
+
+    const docSnap = await docRef.get();
+    const data = docSnap.data();
+
+    // Se l'utente anonimo è un guest con campi vuoti (o doc padre assente) e 0 contatti
     const isFieldsEmpty =
-      (!data.email || data.email === "") &&
-      (!data.displayName || data.displayName === "");
+      !docSnap.exists ||
+      ((!data?.email || data.email === "") &&
+        (!data?.displayName || data.displayName === ""));
 
     if (isFieldsEmpty) {
-      const contactsSnap = await doc.ref.collection("contacts").limit(1).get();
+      const contactsSnap = await docRef.collection("contacts").limit(1).get();
       if (contactsSnap.empty) {
         report.emptyGuestRecords.push(uid);
         console.log(`[EMPTY GUEST] Ospite senza contatti né dati: ${uid}`);
 
         if (!dryRun) {
-          await db.recursiveDelete(doc.ref);
+          await db.recursiveDelete(docRef);
           report.deleted++;
         }
       }

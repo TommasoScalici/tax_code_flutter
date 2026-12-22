@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockGetUser, mockRecursiveDelete, mockGetUsersSnapshot } = vi.hoisted(
+const { mockGetUser, mockRecursiveDelete, mockListUsersDocRefs } = vi.hoisted(
   () => ({
     mockGetUser: vi.fn(),
     mockRecursiveDelete: vi.fn().mockResolvedValue(true),
-    mockGetUsersSnapshot: vi.fn(),
+    mockListUsersDocRefs: vi.fn(),
   }),
 );
 
@@ -24,7 +24,7 @@ vi.mock("firebase-admin/firestore", () => ({
     collection: (collName: string) => {
       if (collName === "users") {
         return {
-          get: mockGetUsersSnapshot,
+          listDocuments: mockListUsersDocRefs,
         };
       }
       return {};
@@ -40,13 +40,15 @@ describe("cleanupOrphanedUsers", () => {
     vi.clearAllMocks();
   });
 
-  function createMockDoc({
+  function createMockDocRef({
     uid,
+    exists = true,
     email = "",
     displayName = "",
     hasContacts = false,
   }: {
     uid: string;
+    exists?: boolean;
     email?: string;
     displayName?: string;
     hasContacts?: boolean;
@@ -54,8 +56,15 @@ describe("cleanupOrphanedUsers", () => {
     const mockContactsGet = vi.fn().mockResolvedValue({
       empty: !hasContacts,
     });
-    const mockRef = {
+    const mockDocGet = vi.fn().mockResolvedValue({
       id: uid,
+      exists,
+      data: () => (exists ? { email, displayName } : undefined),
+    });
+
+    return {
+      id: uid,
+      get: mockDocGet,
       collection: (subColl: string) => {
         if (subColl === "contacts") {
           return {
@@ -67,20 +76,11 @@ describe("cleanupOrphanedUsers", () => {
         return {};
       },
     };
-
-    return {
-      id: uid,
-      data: () => ({ email, displayName }),
-      ref: mockRef,
-    };
   }
 
   it("should detect orphaned users whose Auth record does not exist without deleting in dryRun mode", async () => {
-    const orphanDoc = createMockDoc({ uid: "orphan-uid-1" });
-    mockGetUsersSnapshot.mockResolvedValueOnce({
-      size: 1,
-      docs: [orphanDoc],
-    });
+    const orphanDocRef = createMockDocRef({ uid: "orphan-uid-1" });
+    mockListUsersDocRefs.mockResolvedValueOnce([orphanDocRef]);
 
     const notFoundError = new Error("User not found");
     (notFoundError as unknown as { code: string }).code = "auth/user-not-found";
@@ -97,12 +97,13 @@ describe("cleanupOrphanedUsers", () => {
     expect(mockRecursiveDelete).not.toHaveBeenCalled();
   });
 
-  it("should delete orphaned users when dryRun is false", async () => {
-    const orphanDoc = createMockDoc({ uid: "orphan-uid-2" });
-    mockGetUsersSnapshot.mockResolvedValueOnce({
-      size: 1,
-      docs: [orphanDoc],
+  it("should delete orphaned users (including phantom parent docs) when dryRun is false", async () => {
+    const orphanDocRef = createMockDocRef({
+      uid: "orphan-uid-2",
+      exists: false,
+      hasContacts: true,
     });
+    mockListUsersDocRefs.mockResolvedValueOnce([orphanDocRef]);
 
     const notFoundError = new Error("User not found");
     (notFoundError as unknown as { code: string }).code = "auth/user-not-found";
@@ -114,22 +115,22 @@ describe("cleanupOrphanedUsers", () => {
     expect(report.orphanedAuthNotFound).toEqual(["orphan-uid-2"]);
     expect(report.deleted).toBe(1);
     expect(report.dryRun).toBe(false);
-    expect(mockRecursiveDelete).toHaveBeenCalledWith(orphanDoc.ref);
+    expect(mockRecursiveDelete).toHaveBeenCalledWith(orphanDocRef);
   });
 
-  it("should detect empty guest records with no contacts and delete them when dryRun is false", async () => {
-    const emptyGuestDoc = createMockDoc({
+  it("should detect empty anonymous guest records with no contacts and delete them when dryRun is false", async () => {
+    const emptyGuestDocRef = createMockDocRef({
       uid: "guest-empty-uid",
       email: "",
       displayName: "",
       hasContacts: false,
     });
-    mockGetUsersSnapshot.mockResolvedValueOnce({
-      size: 1,
-      docs: [emptyGuestDoc],
-    });
+    mockListUsersDocRefs.mockResolvedValueOnce([emptyGuestDocRef]);
 
-    mockGetUser.mockResolvedValueOnce({ uid: "guest-empty-uid" });
+    mockGetUser.mockResolvedValueOnce({
+      uid: "guest-empty-uid",
+      providerData: [],
+    });
 
     const report = await cleanupOrphanedUsers(false);
 
@@ -138,22 +139,22 @@ describe("cleanupOrphanedUsers", () => {
     expect(report.orphanedAuthNotFound).toHaveLength(0);
     expect(report.emptyGuestRecords).toEqual(["guest-empty-uid"]);
     expect(report.deleted).toBe(1);
-    expect(mockRecursiveDelete).toHaveBeenCalledWith(emptyGuestDoc.ref);
+    expect(mockRecursiveDelete).toHaveBeenCalledWith(emptyGuestDocRef);
   });
 
-  it("should not delete guest records if they contain contacts", async () => {
-    const guestWithContactsDoc = createMockDoc({
+  it("should not delete anonymous guest records if they contain contacts", async () => {
+    const guestWithContactsDocRef = createMockDocRef({
       uid: "guest-with-contacts",
       email: "",
       displayName: "",
       hasContacts: true,
     });
-    mockGetUsersSnapshot.mockResolvedValueOnce({
-      size: 1,
-      docs: [guestWithContactsDoc],
-    });
+    mockListUsersDocRefs.mockResolvedValueOnce([guestWithContactsDocRef]);
 
-    mockGetUser.mockResolvedValueOnce({ uid: "guest-with-contacts" });
+    mockGetUser.mockResolvedValueOnce({
+      uid: "guest-with-contacts",
+      providerData: [],
+    });
 
     const report = await cleanupOrphanedUsers(false);
 
@@ -164,20 +165,43 @@ describe("cleanupOrphanedUsers", () => {
     expect(mockRecursiveDelete).not.toHaveBeenCalled();
   });
 
+  it("should preserve non-anonymous users even when Firestore email and displayName are empty and contacts are empty", async () => {
+    const federatedEmptyDocRef = createMockDocRef({
+      uid: "google-user-empty-fields",
+      email: "",
+      displayName: "",
+      hasContacts: false,
+    });
+    mockListUsersDocRefs.mockResolvedValueOnce([federatedEmptyDocRef]);
+
+    mockGetUser.mockResolvedValueOnce({
+      uid: "google-user-empty-fields",
+      providerData: [{ providerId: "google.com" }],
+    });
+
+    const report = await cleanupOrphanedUsers(false);
+
+    expect(report.scanned).toBe(1);
+    expect(report.validUsers).toBe(1);
+    expect(report.orphanedAuthNotFound).toHaveLength(0);
+    expect(report.emptyGuestRecords).toHaveLength(0);
+    expect(report.deleted).toBe(0);
+    expect(mockRecursiveDelete).not.toHaveBeenCalled();
+    expect(federatedEmptyDocRef.get).not.toHaveBeenCalled();
+  });
+
   it("should preserve fully authenticated users with email or displayName", async () => {
-    const normalUserDoc = createMockDoc({
+    const normalUserDocRef = createMockDocRef({
       uid: "valid-user-123",
       email: "mario.rossi@example.com",
       displayName: "Mario Rossi",
     });
-    mockGetUsersSnapshot.mockResolvedValueOnce({
-      size: 1,
-      docs: [normalUserDoc],
-    });
+    mockListUsersDocRefs.mockResolvedValueOnce([normalUserDocRef]);
 
     mockGetUser.mockResolvedValueOnce({
       uid: "valid-user-123",
       email: "mario.rossi@example.com",
+      providerData: [{ providerId: "google.com" }],
     });
 
     const report = await cleanupOrphanedUsers(false);
@@ -191,11 +215,8 @@ describe("cleanupOrphanedUsers", () => {
   });
 
   it("should gracefully handle unexpected errors when querying Firebase Auth", async () => {
-    const errorDoc = createMockDoc({ uid: "error-uid" });
-    mockGetUsersSnapshot.mockResolvedValueOnce({
-      size: 1,
-      docs: [errorDoc],
-    });
+    const errorDocRef = createMockDocRef({ uid: "error-uid" });
+    mockListUsersDocRefs.mockResolvedValueOnce([errorDocRef]);
 
     const unexpectedError = new Error("Firebase Auth service unavailable");
     mockGetUser.mockRejectedValueOnce(unexpectedError);
