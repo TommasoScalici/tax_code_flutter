@@ -5,7 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 // Needed by MaterialUiCompatibilityBridge for legacy Material widgets (e.g. reactive_forms).
-// ignore: deprecated_member_use
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart' as legacy;
 import 'package:flutter/services.dart';
 import 'package:hive_ce_flutter/adapters.dart';

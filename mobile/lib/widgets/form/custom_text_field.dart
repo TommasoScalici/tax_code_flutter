@@ -1,5 +1,5 @@
 // reactive_forms still expects Material/InputDecoration/OutlineInputBorder from flutter/material.dart.
-// ignore: deprecated_member_use
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart'
     as flutter_material
     show InputDecoration, Material, MaterialType, OutlineInputBorder;

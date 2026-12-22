@@ -1,7 +1,7 @@
 import 'dart:async';
 
 // Needed to inspect legacy TextField/InputDecorator widgets rendered by reactive_forms.
-// ignore: deprecated_member_use
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart' as legacy;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

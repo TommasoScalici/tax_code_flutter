@@ -1,3 +1,6 @@
+// Needed by MaterialUiCompatibilityBridge for legacy Material widgets (e.g. reactive_forms, animated_reorderable_list).
+// ignore: deprecated_member_use, migrate_design_widgets
+import 'package:flutter/material.dart' as legacy;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -108,6 +111,14 @@ class _PreviewShellState extends State<PreviewShell> {
       locale: _locale,
       localizationsDelegates: AppLocalizationsSetup.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      // MaterialUiCompatibilityBridge is deprecated by Flutter to denote temporary migration utility.
+      // ignore: deprecated_member_use
+      builder: (context, child) => MaterialUiCompatibilityBridge(
+        child: legacy.Material(
+          type: legacy.MaterialType.transparency,
+          child: child,
+        ),
+      ),
       routes: widget.routes ?? const {},
       onGenerateRoute: widget.onGenerateRoute,
       home: Builder(
