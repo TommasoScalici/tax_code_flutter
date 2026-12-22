@@ -14,8 +14,63 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect Changed Paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      flutter: ${{ steps.filter.outputs.flutter }}
+      functions: ${{ steps.filter.outputs.functions }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check changed files
+        id: filter
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "flutter=true" >> "$GITHUB_OUTPUT"
+            echo "functions=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CHANGED=$(git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD")
+          else
+            BEFORE="${{ github.event.before }}"
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              echo "flutter=true" >> "$GITHUB_OUTPUT"
+              echo "functions=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            CHANGED=$(git diff --name-only "$BEFORE...${{ github.sha }}")
+          fi
+
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          FLUTTER_CHANGED=false
+          FUNCTIONS_CHANGED=false
+
+          if echo "$CHANGED" | grep -qE '^(pubspec\.yaml|pubspec\.lock|analysis_options\.yaml|shared/|mobile/|wearable/|tool/|\.github/workflows/ci\.yaml)'; then
+            FLUTTER_CHANGED=true
+          fi
+
+          if echo "$CHANGED" | grep -qE '^(functions/|\.github/workflows/ci\.yaml)'; then
+            FUNCTIONS_CHANGED=true
+          fi
+
+          echo "flutter=$FLUTTER_CHANGED" >> "$GITHUB_OUTPUT"
+          echo "functions=$FUNCTIONS_CHANGED" >> "$GITHUB_OUTPUT"
+
   flutter-checks:
     name: Flutter Quality & Test Suite
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -61,6 +116,8 @@ jobs:
 
   functions-checks:
     name: Firebase Functions Quality & Tests
+    needs: changes
+    if: needs.changes.outputs.functions == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
