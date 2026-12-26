@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:logger/logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared/models/contact.dart';
 import 'package:shared/repositories/contact_repository.dart';
 import 'package:shared/services/data_export_service.dart';
+import 'package:shared/services/review_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:tax_code_flutter/core/theme/app_colors.dart';
 import 'package:tax_code_flutter/core/theme/app_dimensions.dart';
 import 'package:tax_code_flutter/l10n/l10n.dart';
@@ -51,6 +55,9 @@ class _ExportDataBottomSheetState extends State<ExportDataBottomSheet> {
 
     setState(() => _isExporting = true);
 
+    final telemetry = context.read<TelemetryService?>();
+    final reviewService = context.read<ReviewService?>();
+
     try {
       final exportService = context.read<DataExportService>();
       final sharingService = context.read<SharingService>();
@@ -81,10 +88,34 @@ class _ExportDataBottomSheetState extends State<ExportDataBottomSheet> {
         mimeType: exportResult.mimeType,
         subject: exportResult.fileName,
       );
+
+      if (telemetry != null) {
+        unawaited(
+          telemetry.logEvent(
+            TelemetryEvents.dataExported,
+            parameters: {
+              'format': _selectedFormat.name,
+              'contacts_bucket': telemetryContactsBucket(contacts.length),
+            },
+          ),
+        );
+      }
+      if (reviewService != null) {
+        unawaited(reviewService.recordMeaningfulAction());
+      }
     } on Object catch (e, s) {
       if (mounted) {
         final logger = context.read<Logger?>();
         logger?.e('Failed to export contacts', error: e, stackTrace: s);
+      }
+      if (telemetry != null) {
+        unawaited(
+          telemetry.recordError(
+            e,
+            s,
+            reason: 'Failed to export contacts (${_selectedFormat.name})',
+          ),
+        );
       }
     } finally {
       if (mounted) {

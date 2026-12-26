@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:logger/logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared/models/contact.dart';
+import 'package:shared/services/review_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:tax_code_flutter/core/theme/app_colors.dart';
 import 'package:tax_code_flutter/core/theme/app_dimensions.dart';
 import 'package:tax_code_flutter/l10n/l10n.dart';
@@ -54,6 +58,9 @@ class _ShareContactBottomSheetState extends State<ShareContactBottomSheet> {
 
     setState(() => _isSharing = true);
 
+    final telemetry = context.read<TelemetryService?>();
+    final reviewService = context.read<ReviewService?>();
+
     try {
       final sharingService = context.read<SharingService>();
       final contact = widget.contact;
@@ -62,6 +69,17 @@ class _ShareContactBottomSheetState extends State<ShareContactBottomSheet> {
         if (!mounted) return;
         Navigator.of(context).pop();
         await sharingService.share(text: contact.taxCode);
+        if (telemetry != null) {
+          unawaited(
+            telemetry.logEvent(
+              TelemetryEvents.contactShared,
+              parameters: {'format': _selectedFormat.name},
+            ),
+          );
+        }
+        if (reviewService != null) {
+          unawaited(reviewService.recordMeaningfulAction());
+        }
         return;
       }
 
@@ -95,10 +113,31 @@ class _ShareContactBottomSheetState extends State<ShareContactBottomSheet> {
         mimeType: exportResult.mimeType,
         subject: exportResult.subject,
       );
+
+      if (telemetry != null) {
+        unawaited(
+          telemetry.logEvent(
+            TelemetryEvents.contactShared,
+            parameters: {'format': _selectedFormat.name},
+          ),
+        );
+      }
+      if (reviewService != null) {
+        unawaited(reviewService.recordMeaningfulAction());
+      }
     } on Object catch (e, s) {
       if (mounted) {
         final logger = context.read<Logger?>();
         logger?.e('Failed to share contact', error: e, stackTrace: s);
+      }
+      if (telemetry != null) {
+        unawaited(
+          telemetry.recordError(
+            e,
+            s,
+            reason: 'Failed to share contact (${_selectedFormat.name})',
+          ),
+        );
       }
     } finally {
       if (mounted) {

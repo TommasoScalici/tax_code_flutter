@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared/models/contact.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:tax_code_flutter/core/theme/app_colors.dart';
 import 'package:tax_code_flutter/core/theme/app_dimensions.dart';
 import 'package:tax_code_flutter/l10n/l10n.dart';
@@ -82,6 +83,15 @@ class _BarcodeBottomSheetState extends State<BarcodeBottomSheet> {
     await Clipboard.setData(ClipboardData(text: taxCode));
     await HapticFeedback.lightImpact();
     if (!context.mounted) return;
+    final telemetry = context.read<TelemetryService?>();
+    if (telemetry != null) {
+      unawaited(
+        telemetry.logEvent(
+          TelemetryEvents.taxCodeCopied,
+          parameters: {'source': 'barcode_sheet'},
+        ),
+      );
+    }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

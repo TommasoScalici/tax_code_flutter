@@ -7,6 +7,7 @@ import 'package:shared/services/auth_service.dart';
 import 'package:shared/services/database_service.dart';
 import 'package:shared/services/local_cache_service.dart';
 import 'package:shared/services/sync_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 
 /// Default concrete implementation of [ContactRepository], managing loading,
 /// local Hive caching, Firestore remote synchronization, and authentication changes.
@@ -19,6 +20,7 @@ class DefaultContactRepository extends ContactRepository {
   final LocalCacheService _cacheService;
   final Logger _logger;
   final SyncService? _syncService;
+  final TelemetryService _telemetryService;
 
   String? _cachedUserId;
   StreamSubscription<List<Contact>>? _contactsSubscription;
@@ -51,12 +53,14 @@ class DefaultContactRepository extends ContactRepository {
     required LocalCacheService cacheService,
     required Logger logger,
     SyncService? syncService,
+    TelemetryService? telemetryService,
     bool autoInit = true,
   }) : _authService = authService,
        _dbService = dbService,
        _cacheService = cacheService,
        _logger = logger,
        _syncService = syncService,
+       _telemetryService = telemetryService ?? const NoOpTelemetryService(),
        super.base() {
     _authService.addListener(_onAuthChanged);
     _syncService?.addListener(_onSyncStateChanged);
@@ -139,11 +143,7 @@ class DefaultContactRepository extends ContactRepository {
       await _dbService.saveAllContacts(userId, _contacts);
       await _saveContactsToLocalCache();
     } on Object catch (e, s) {
-      _logger.e(
-        'Error during local-remote contacts reconciliation',
-        error: e,
-        stackTrace: s,
-      );
+      _reportError('Error during local-remote contacts reconciliation', e, s);
     }
   }
 
@@ -167,10 +167,10 @@ class DefaultContactRepository extends ContactRepository {
             try {
               await _dbService.addOrUpdateContact(uid, demoted);
             } on Exception catch (e, s) {
-              _logger.e(
+              _reportError(
                 'Error updating demoted isMe contact in Firebase',
-                error: e,
-                stackTrace: s,
+                e,
+                s,
               );
             }
           }
@@ -193,11 +193,7 @@ class DefaultContactRepository extends ContactRepository {
       try {
         await _dbService.addOrUpdateContact(uid, stampedContact);
       } on Exception catch (e, s) {
-        _logger.e(
-          'Error adding/updating contact in Firebase',
-          error: e,
-          stackTrace: s,
-        );
+        _reportError('Error adding/updating contact in Firebase', e, s);
       }
     }
     await _saveContactsToLocalCache();
@@ -217,11 +213,7 @@ class DefaultContactRepository extends ContactRepository {
       try {
         await _dbService.removeContact(uid, contact.id);
       } on Exception catch (e, s) {
-        _logger.e(
-          'Error removing contact from Firebase',
-          error: e,
-          stackTrace: s,
-        );
+        _reportError('Error removing contact from Firebase', e, s);
       }
     }
     await _saveContactsToLocalCache();
@@ -249,11 +241,7 @@ class DefaultContactRepository extends ContactRepository {
       try {
         await _dbService.saveAllContacts(uid, _contacts);
       } on Exception catch (e, s) {
-        _logger.e(
-          'Error while saving contacts to Firebase',
-          error: e,
-          stackTrace: s,
-        );
+        _reportError('Error while saving contacts to Firebase', e, s);
       }
     }
     await _saveContactsToLocalCache();
@@ -270,6 +258,13 @@ class DefaultContactRepository extends ContactRepository {
           'Failed to clear local cache for user $userIdToClear',
           error: e,
           stackTrace: s,
+        );
+        unawaited(
+          _telemetryService.recordError(
+            e,
+            s,
+            reason: 'Failed to clear local contacts cache',
+          ),
         );
       }
     }
@@ -294,6 +289,13 @@ class DefaultContactRepository extends ContactRepository {
         error: e,
         stackTrace: s,
       );
+      unawaited(
+        _telemetryService.recordError(
+          e,
+          s,
+          reason: 'Failed to initialize user contacts cache',
+        ),
+      );
     } finally {
       _isLoading = false;
       if (!_isDisposed) {
@@ -309,10 +311,10 @@ class DefaultContactRepository extends ContactRepository {
   void _onAuthChanged() {
     unawaited(
       _processAuthChange().catchError((Object error, StackTrace stackTrace) {
-        _logger.e(
+        _reportError(
           'Unhandled error during auth change processing',
-          error: error,
-          stackTrace: stackTrace,
+          error,
+          stackTrace,
         );
       }),
     );
@@ -380,11 +382,7 @@ class DefaultContactRepository extends ContactRepository {
         try {
           await _cacheService.clearContacts(previousUserId);
         } on Object catch (e, s) {
-          _logger.e(
-            'Failed to clear migrated guest cache',
-            error: e,
-            stackTrace: s,
-          );
+          _reportError('Failed to clear migrated guest cache', e, s);
         }
       }
     } on Object catch (e, s) {
@@ -392,6 +390,13 @@ class DefaultContactRepository extends ContactRepository {
         'Error during guest contact migration to user $targetUserId',
         error: e,
         stackTrace: s,
+      );
+      unawaited(
+        _telemetryService.recordError(
+          e,
+          s,
+          reason: 'Error during guest contact migration',
+        ),
       );
       await _initializeUserData(targetUserId);
     } finally {
@@ -415,11 +420,7 @@ class DefaultContactRepository extends ContactRepository {
             await _processContactsUpdate(remoteContacts);
           },
           onError: (Object e, StackTrace s) {
-            _logger.e(
-              'Error on contacts stream after initial load.',
-              error: e,
-              stackTrace: s,
-            );
+            _reportError('Error on contacts stream after initial load.', e, s);
           },
         );
   }
@@ -431,7 +432,7 @@ class DefaultContactRepository extends ContactRepository {
     try {
       await _saveContactsToLocalCache();
     } on Exception catch (e, s) {
-      _logger.e('Error saving contacts to Hive cache', error: e, stackTrace: s);
+      _reportError('Error saving contacts to Hive cache', e, s);
     }
 
     if (_isLoading) {
@@ -452,5 +453,10 @@ class DefaultContactRepository extends ContactRepository {
     if (uid != null) {
       await _cacheService.saveContacts(uid, _contacts);
     }
+  }
+
+  void _reportError(String reason, Object error, StackTrace stackTrace) {
+    _logger.e(reason, error: error, stackTrace: stackTrace);
+    unawaited(_telemetryService.recordError(error, stackTrace, reason: reason));
   }
 }

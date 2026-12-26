@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
+import 'package:shared/services/telemetry_service.dart';
 
 abstract interface class NativeViewService {
   Future<void> launchPhoneApp();
   Future<void> enableHighBrightnessMode();
   Future<void> disableHighBrightnessMode();
 
-  factory NativeViewService({required Logger logger, MethodChannel? platform}) =
-      DefaultNativeViewService;
+  factory NativeViewService({
+    required Logger logger,
+    MethodChannel? platform,
+    TelemetryService? telemetryService,
+  }) = DefaultNativeViewService;
 }
 
 typedef NativeViewServiceAbstract = NativeViewService;
@@ -15,14 +21,19 @@ typedef NativeViewServiceAbstract = NativeViewService;
 class DefaultNativeViewService implements NativeViewService {
   final MethodChannel _platform;
   final Logger _logger;
+  final TelemetryService _telemetryService;
 
-  DefaultNativeViewService({required Logger logger, MethodChannel? platform})
-    : _logger = logger,
-      _platform =
-          platform ??
-          const MethodChannel(
-            'tommasoscalici.tax_code_flutter_wear_os/channel',
-          );
+  DefaultNativeViewService({
+    required Logger logger,
+    MethodChannel? platform,
+    TelemetryService? telemetryService,
+  }) : _logger = logger,
+       _telemetryService = telemetryService ?? const NoOpTelemetryService(),
+       _platform =
+           platform ??
+           const MethodChannel(
+             'tommasoscalici.tax_code_flutter_wear_os/channel',
+           );
 
   @override
   Future<void> launchPhoneApp() async {
@@ -33,6 +44,13 @@ class DefaultNativeViewService implements NativeViewService {
         "Failed to invoke native launchPhoneApp: '${e.message}'.",
         error: e,
         stackTrace: s,
+      );
+      unawaited(
+        _telemetryService.recordError(
+          e,
+          s,
+          reason: 'Wear native launchPhoneApp PlatformException',
+        ),
       );
       rethrow;
     }
@@ -49,6 +67,13 @@ class DefaultNativeViewService implements NativeViewService {
         error: e,
         stackTrace: s,
       );
+      unawaited(
+        _telemetryService.recordError(
+          e,
+          s,
+          reason: 'Wear enableHighBrightnessMode PlatformException',
+        ),
+      );
       rethrow;
     }
   }
@@ -63,6 +88,13 @@ class DefaultNativeViewService implements NativeViewService {
         "Failed to invoke disableHighBrightnessMode: '${e.message}'.",
         error: e,
         stackTrace: s,
+      );
+      unawaited(
+        _telemetryService.recordError(
+          e,
+          s,
+          reason: 'Wear disableHighBrightnessMode PlatformException',
+        ),
       );
       rethrow;
     }

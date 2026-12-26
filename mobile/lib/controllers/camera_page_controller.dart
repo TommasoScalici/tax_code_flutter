@@ -10,6 +10,7 @@ import 'package:logger/logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared/models/scanned_data.dart';
 import 'package:shared/services/gemini_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:tax_code_flutter/services/camera_service.dart';
 import 'package:tax_code_flutter/services/permission_service.dart';
 
@@ -70,6 +71,7 @@ class CameraPageController with ChangeNotifier, WidgetsBindingObserver {
   final PermissionService _permissionService;
   final ImageProcessor _imageProcessor;
   final Logger _logger;
+  final TelemetryService _telemetryService;
 
   CameraController? _cameraController;
   String? _imagePath;
@@ -90,6 +92,7 @@ class CameraPageController with ChangeNotifier, WidgetsBindingObserver {
     required GeminiService geminiService,
     required PermissionService permissionService,
     required Logger logger,
+    TelemetryService? telemetryService,
     CameraControllerFactory? cameraControllerFactory,
     ImageProcessor? imageProcessor,
     WidgetsBinding? widgetsBinding,
@@ -97,6 +100,7 @@ class CameraPageController with ChangeNotifier, WidgetsBindingObserver {
        _geminiService = geminiService,
        _permissionService = permissionService,
        _logger = logger,
+       _telemetryService = telemetryService ?? const NoOpTelemetryService(),
        _cameraControllerFactory =
            cameraControllerFactory ?? CameraController.new,
        _imageProcessor = imageProcessor ?? defaultImageProcessor,
@@ -127,6 +131,19 @@ class CameraPageController with ChangeNotifier, WidgetsBindingObserver {
       _updateStatus(CameraStatus.readyToScan);
     } on Object catch (e, s) {
       _logger.e('Error initializing camera', error: e, stackTrace: s);
+      unawaited(
+        _telemetryService.logEvent(
+          TelemetryEvents.ocrCameraError,
+          parameters: {'error_type': e.runtimeType.toString()},
+        ),
+      );
+      unawaited(
+        _telemetryService.recordError(
+          e,
+          s,
+          reason: 'Camera initialization failed',
+        ),
+      );
       _updateStatus(CameraStatus.error);
     }
   }
@@ -143,11 +160,33 @@ class CameraPageController with ChangeNotifier, WidgetsBindingObserver {
         base64Image,
       );
 
+      unawaited(
+        _telemetryService.logEvent(
+          TelemetryEvents.ocrScanCompleted,
+          parameters: {'status': 'success'},
+        ),
+      );
       _updateStatus(CameraStatus.pictureTaken);
 
       return scannedData;
     } on Object catch (e, s) {
       _logger.e('Gemini processing failed', error: e, stackTrace: s);
+      unawaited(
+        _telemetryService.logEvent(
+          TelemetryEvents.ocrScanCompleted,
+          parameters: {
+            'status': 'failed',
+            'error_type': e.runtimeType.toString(),
+          },
+        ),
+      );
+      unawaited(
+        _telemetryService.recordError(
+          e,
+          s,
+          reason: 'Gemini OCR processing failed',
+        ),
+      );
       _updateStatus(CameraStatus.pictureTaken);
       return null;
     }

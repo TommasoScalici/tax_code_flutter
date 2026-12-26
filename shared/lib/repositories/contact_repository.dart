@@ -6,6 +6,7 @@ import 'package:shared/services/auth_service.dart';
 import 'package:shared/services/database_service.dart';
 import 'package:shared/services/local_cache_service.dart';
 import 'package:shared/services/sync_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 
 export 'package:shared/repositories/contact_reconciler.dart';
 export 'package:shared/repositories/default_contact_repository.dart';
@@ -20,6 +21,7 @@ abstract class ContactRepository extends ChangeNotifier {
     required LocalCacheService cacheService,
     required Logger logger,
     SyncService? syncService,
+    TelemetryService? telemetryService,
     bool autoInit,
   }) = DefaultContactRepository;
 

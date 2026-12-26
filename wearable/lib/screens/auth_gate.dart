@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared/services/auth_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:shared/theme/app_dimensions.dart';
 import 'package:tax_code_flutter_wear_os/core/theme/wear_colors.dart';
 import 'package:tax_code_flutter_wear_os/core/theme/wear_dimensions.dart';
@@ -176,6 +179,16 @@ class _LoginViewState extends State<_LoginView> {
                         : () {
                             try {
                               context.read<DemoModeService>().enableDemoMode();
+                              final telemetry = context
+                                  .read<TelemetryService?>();
+                              if (telemetry != null) {
+                                unawaited(
+                                  telemetry.logEvent(
+                                    TelemetryEvents.wearDemoModeToggled,
+                                    parameters: {'enabled': 1},
+                                  ),
+                                );
+                              }
                             } on Object {
                               // Safe fallback
                             }

@@ -18,6 +18,8 @@ import 'package:shared/services/local_cache_service.dart';
 import 'package:shared/services/review_service.dart';
 import 'package:shared/services/sync_service.dart';
 import 'package:shared/services/tax_code_service.dart';
+import 'package:shared/services/telemetry_consent_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:shared/services/theme_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,7 +38,11 @@ List<SingleChildWidget> getAppProviders({
   required Logger logger,
   required SharedPreferencesAsync sharedPreferences,
   required ReviewService reviewService,
+  TelemetryService? telemetryService,
+  TelemetryConsentService? telemetryConsentService,
 }) {
+  final effectiveTelemetry = telemetryService ?? const NoOpTelemetryService();
+
   return [
     // --- Level 1: Low-level and External Instances ---
     Provider<Logger>.value(value: logger),
@@ -48,6 +54,22 @@ List<SingleChildWidget> getAppProviders({
     Provider<FirebaseFunctions>.value(
       value: FirebaseFunctions.instanceFor(region: 'europe-west1'),
     ),
+    Provider<TelemetryService>.value(value: effectiveTelemetry),
+    if (telemetryConsentService != null)
+      ChangeNotifierProvider<TelemetryConsentService>.value(
+        value: telemetryConsentService,
+      )
+    else
+      ChangeNotifierProvider<TelemetryConsentService>(
+        create: (_) {
+          final service = TelemetryConsentService(
+            prefs: sharedPreferences,
+            telemetryService: effectiveTelemetry,
+          );
+          unawaited(service.init());
+          return service;
+        },
+      ),
 
     // --- Level 2: Specialized, Self-Contained Services ---
     Provider<PermissionService>(
@@ -104,6 +126,7 @@ List<SingleChildWidget> getAppProviders({
       create: (context) => InAppReviewService(
         reviewService: context.read<ReviewService>(),
         logger: context.read<Logger>(),
+        telemetry: context.read<TelemetryService>(),
       ),
     ),
 
@@ -145,6 +168,7 @@ List<SingleChildWidget> getAppProviders({
         cacheService: context.read<LocalCacheService>(),
         logger: context.read<Logger>(),
         syncService: context.read<SyncService>(),
+        telemetryService: context.read<TelemetryService>(),
       ),
     ),
 
@@ -154,6 +178,7 @@ List<SingleChildWidget> getAppProviders({
         contactRepository: context.read<ContactRepository>(),
         sharingService: context.read<SharingService>(),
         birthplaceService: context.read<BirthplaceService>(),
+        telemetryService: context.read<TelemetryService>(),
       ),
     ),
   ];

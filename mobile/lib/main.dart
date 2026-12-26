@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -14,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared/hive_registrar.g.dart';
 import 'package:shared/services/review_service.dart';
+import 'package:shared/services/telemetry_consent_service.dart';
 import 'package:shared/services/theme_service.dart';
 import 'package:shared/utils/app_bootstrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,6 +24,11 @@ import 'package:tax_code_flutter/core/theme/app_theme.dart';
 import 'package:tax_code_flutter/firebase_options.dart';
 import 'package:tax_code_flutter/l10n/app_localizations_setup.dart';
 import 'package:tax_code_flutter/routes.dart';
+import 'package:tax_code_flutter/services/firebase_telemetry_service.dart';
+
+const bool _enableTelemetryDebug = bool.fromEnvironment(
+  'ENABLE_TELEMETRY_DEBUG',
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +40,18 @@ Future<void> main() async {
 
   final logger = Logger();
   final sharedPreferences = SharedPreferencesAsync();
+  final telemetryService = FirebaseTelemetryService(
+    analytics: FirebaseAnalytics.instance,
+    crashlytics: FirebaseCrashlytics.instance,
+    logger: logger,
+  );
+  const allowTelemetryInBuild = !kDebugMode || _enableTelemetryDebug;
+  final telemetryConsentService = TelemetryConsentService(
+    prefs: sharedPreferences,
+    telemetryService: telemetryService,
+    allowCollectionInCurrentBuild: allowTelemetryInBuild,
+  );
+
   await configureApp(
     logger: logger,
     configure: () async {
@@ -42,21 +61,29 @@ Future<void> main() async {
             : const AndroidPlayIntegrityProvider(),
       );
 
-      if (kDebugMode) {
-        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-          false,
-        );
-      } else {
-        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-          true,
-        );
-        FlutterError.onError =
-            FirebaseCrashlytics.instance.recordFlutterFatalError;
+      await telemetryConsentService.init();
+
+      if (allowTelemetryInBuild) {
+        FlutterError.onError = (details) {
+          if (telemetryService.isCollectionEnabled) {
+            unawaited(
+              FirebaseCrashlytics.instance.recordFlutterFatalError(details),
+            );
+          } else {
+            FlutterError.presentError(details);
+          }
+        };
 
         PlatformDispatcher.instance.onError = (error, stack) {
-          unawaited(
-            FirebaseCrashlytics.instance.recordError(error, stack, fatal: true),
-          );
+          if (telemetryService.isCollectionEnabled) {
+            unawaited(
+              FirebaseCrashlytics.instance.recordError(
+                error,
+                stack,
+                fatal: true,
+              ),
+            );
+          }
           return true;
         };
       }
@@ -74,6 +101,13 @@ Future<void> main() async {
         error: e,
         stackTrace: s,
       );
+      unawaited(
+        telemetryService.recordError(
+          e,
+          s,
+          reason: 'Failed to update review service metrics on startup',
+        ),
+      );
       return const <void>[];
     }),
   );
@@ -86,15 +120,48 @@ Future<void> main() async {
         logger: logger,
         sharedPreferences: sharedPreferences,
         reviewService: reviewService,
+        telemetryService: telemetryService,
+        telemetryConsentService: telemetryConsentService,
       ),
-      child: const TaxCodeApp(),
+      child: TaxCodeApp(
+        navigatorObservers: [telemetryService.navigatorObserver],
+      ),
     ),
   );
 }
 
 /// The root widget of the application.
-final class TaxCodeApp extends StatelessWidget {
-  const TaxCodeApp({super.key});
+final class TaxCodeApp extends StatefulWidget {
+  final List<NavigatorObserver> navigatorObservers;
+
+  const TaxCodeApp({super.key, this.navigatorObservers = const []});
+
+  @override
+  State<TaxCodeApp> createState() => _TaxCodeAppState();
+}
+
+class _TaxCodeAppState extends State<TaxCodeApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final reviewService = context.read<ReviewService?>();
+      if (reviewService != null) {
+        unawaited(reviewService.recordAppResumeIfNeeded());
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,6 +182,7 @@ final class TaxCodeApp extends StatelessWidget {
           child: child,
         ),
       ),
+      navigatorObservers: widget.navigatorObservers,
       onGenerateRoute: Routes.generateRoute,
       initialRoute: Routes.home,
     );

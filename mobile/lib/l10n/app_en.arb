@@ -835,6 +835,14 @@
   "@taxCodeLivePreviewTitle": {
     "description": "Title of the live tax code preview card in the form."
   },
+  "telemetryToggleSubtitle": "Help fix bugs and crashes without personal data",
+  "@telemetryToggleSubtitle": {
+    "description": "Subtitle for the anonymous diagnostics and crash reporting toggle in profile settings."
+  },
+  "telemetryToggleTitle": "Anonymous diagnostics & crashes",
+  "@telemetryToggleTitle": {
+    "description": "Title for the anonymous diagnostics and crash reporting toggle in profile settings."
+  },
   "termsAndCondition": "By proceeding, you agree to our Terms and Conditions.",
   "@termsAndCondition": {
     "description": "A notice about agreeing to terms and conditions."
