@@ -653,6 +653,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taxCodeLivePreviewTitle => 'Live Calculated Tax Code';
 
   @override
+  String get telemetryToggleSubtitle =>
+      'Help fix bugs and crashes without personal data';
+
+  @override
+  String get telemetryToggleTitle => 'Anonymous diagnostics & crashes';
+
+  @override
   String get termsAndCondition =>
       'By proceeding, you agree to our Terms and Conditions.';
 

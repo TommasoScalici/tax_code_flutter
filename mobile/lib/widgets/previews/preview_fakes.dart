@@ -67,10 +67,10 @@ class FakeInfoService implements InfoService {
 /// Centralized fake implementation of [InAppReviewService] for previews.
 class FakeInAppReviewService implements InAppReviewService {
   @override
-  Future<void> openStoreListing() async {}
+  Future<void> openStoreListing({String source = 'profile_settings'}) async {}
 
   @override
-  Future<void> maybeRequestReview() async {}
+  Future<void> maybeRequestReview({String triggerSource = 'unknown'}) async {}
 }
 
 /// Centralized fake implementation of [HomePageController] for previews.
@@ -100,6 +100,9 @@ class FakeHomePageController extends ChangeNotifier
 
   /// Returns all stored contacts.
   List<Contact> get contacts => List.unmodifiable(_contacts);
+
+  @override
+  int get totalContactsCount => _contacts.length;
 
   @override
   bool get hasContacts => _contacts.isNotEmpty;

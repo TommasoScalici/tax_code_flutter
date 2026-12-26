@@ -4,6 +4,7 @@ import 'package:logger/logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared/services/gemini_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:tax_code_flutter/controllers/camera_page_controller.dart';
 import 'package:tax_code_flutter/core/theme/app_colors.dart';
 import 'package:tax_code_flutter/core/theme/app_dimensions.dart';
@@ -36,6 +37,7 @@ class CameraPage extends StatelessWidget {
           geminiService: ctx.read<GeminiService>(),
           permissionService: ctx.read<PermissionService>(),
           logger: ctx.read<Logger>(),
+          telemetryService: ctx.read<TelemetryService?>(),
         );
         unawaited(instance.initialize());
         return instance;

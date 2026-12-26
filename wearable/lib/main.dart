@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -9,6 +10,7 @@ import 'package:logger/logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared/hive_registrar.g.dart';
+import 'package:shared/services/telemetry_consent_service.dart';
 import 'package:shared/utils/app_bootstrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tax_code_flutter_wear_os/core/providers.dart';
@@ -18,6 +20,11 @@ import 'package:tax_code_flutter_wear_os/l10n/app_localizations.dart';
 import 'package:tax_code_flutter_wear_os/l10n/app_localizations_setup.dart';
 import 'package:tax_code_flutter_wear_os/screens/auth_gate.dart';
 import 'package:tax_code_flutter_wear_os/screens/barcode_page.dart';
+import 'package:tax_code_flutter_wear_os/services/firebase_telemetry_service.dart';
+
+const bool _enableTelemetryDebug = bool.fromEnvironment(
+  'ENABLE_TELEMETRY_DEBUG',
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +36,18 @@ Future<void> main() async {
 
   final logger = Logger();
   final sharedPreferences = SharedPreferencesAsync();
+  final telemetryService = FirebaseTelemetryService(
+    analytics: FirebaseAnalytics.instance,
+    crashlytics: FirebaseCrashlytics.instance,
+    logger: logger,
+  );
+  const allowTelemetryInBuild = !kDebugMode || _enableTelemetryDebug;
+  final telemetryConsentService = TelemetryConsentService(
+    prefs: sharedPreferences,
+    telemetryService: telemetryService,
+    allowCollectionInCurrentBuild: allowTelemetryInBuild,
+  );
+
   await configureApp(
     logger: logger,
     configure: () async {
@@ -39,21 +58,29 @@ Future<void> main() async {
         providerAndroid: appCheckProvider,
       );
 
-      if (kDebugMode) {
-        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-          false,
-        );
-      } else {
-        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-          true,
-        );
-        FlutterError.onError =
-            FirebaseCrashlytics.instance.recordFlutterFatalError;
+      await telemetryConsentService.init();
+
+      if (allowTelemetryInBuild) {
+        FlutterError.onError = (details) {
+          if (telemetryService.isCollectionEnabled) {
+            unawaited(
+              FirebaseCrashlytics.instance.recordFlutterFatalError(details),
+            );
+          } else {
+            FlutterError.presentError(details);
+          }
+        };
 
         PlatformDispatcher.instance.onError = (error, stack) {
-          unawaited(
-            FirebaseCrashlytics.instance.recordError(error, stack, fatal: true),
-          );
+          if (telemetryService.isCollectionEnabled) {
+            unawaited(
+              FirebaseCrashlytics.instance.recordError(
+                error,
+                stack,
+                fatal: true,
+              ),
+            );
+          }
           return true;
         };
       }
@@ -65,14 +92,20 @@ Future<void> main() async {
       providers: getAppProviders(
         logger: logger,
         sharedPreferences: sharedPreferences,
+        telemetryService: telemetryService,
+        telemetryConsentService: telemetryConsentService,
       ),
-      child: const TaxCodeApp(),
+      child: TaxCodeApp(
+        navigatorObservers: [telemetryService.navigatorObserver],
+      ),
     ),
   );
 }
 
 class TaxCodeApp extends StatelessWidget {
-  const TaxCodeApp({super.key});
+  final List<NavigatorObserver> navigatorObservers;
+
+  const TaxCodeApp({super.key, this.navigatorObservers = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +114,7 @@ class TaxCodeApp extends StatelessWidget {
       localizationsDelegates: AppLocalizationsSetup.localizationsDelegates,
       supportedLocales: AppLocalizationsSetup.supportedLocales,
       theme: WearTheme.darkTheme,
+      navigatorObservers: navigatorObservers,
       onGenerateRoute: _onGenerateRoute,
     );
   }

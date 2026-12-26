@@ -835,6 +835,14 @@
   "@taxCodeLivePreviewTitle": {
     "description": "Titolo della card di anteprima live del codice fiscale nel form."
   },
+  "telemetryToggleSubtitle": "Aiuta a individuare bug e crash senza dati personali",
+  "@telemetryToggleSubtitle": {
+    "description": "Sottotitolo del toggle per diagnostica anonima e segnalazione crash nelle impostazioni profilo."
+  },
+  "telemetryToggleTitle": "Diagnostica e crash anonimi",
+  "@telemetryToggleTitle": {
+    "description": "Titolo del toggle per diagnostica anonima e segnalazione crash nelle impostazioni profilo."
+  },
   "termsAndCondition": "Procedendo, accetti i nostri Termini e Condizioni.",
   "@termsAndCondition": {
     "description": "A notice about agreeing to terms and conditions."

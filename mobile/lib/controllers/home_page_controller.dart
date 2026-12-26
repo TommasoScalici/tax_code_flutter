@@ -4,6 +4,7 @@ import 'package:shared/models/contact.dart';
 import 'package:shared/repositories/contact_repository.dart';
 import 'package:shared/services/birthplace_service.dart';
 import 'package:shared/services/contact_resolution_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:tax_code_flutter/l10n/l10n.dart';
 import 'package:tax_code_flutter/services/sharing_service.dart';
 import 'package:tax_code_flutter/widgets/barcode_bottom_sheet.dart';
@@ -14,6 +15,7 @@ interface class HomePageController with ChangeNotifier {
   final SharingService _sharingService;
   final BirthplaceService _birthplaceService;
   final ContactResolutionService _contactResolutionService;
+  final TelemetryService _telemetryService;
 
   List<Contact> _allContacts = [];
   List<Contact> _filteredContacts = [];
@@ -21,6 +23,7 @@ interface class HomePageController with ChangeNotifier {
   bool _isLoading = true;
 
   List<Contact> get contactsToShow => _filteredContacts;
+  int get totalContactsCount => _allContacts.length;
   bool get isLoading => _isLoading;
   String get searchText => _searchText;
   bool get isReorderable => _searchText.isEmpty;
@@ -32,10 +35,12 @@ interface class HomePageController with ChangeNotifier {
     required BirthplaceService birthplaceService,
     ContactResolutionService contactResolutionService =
         const ContactResolutionService(),
+    TelemetryService? telemetryService,
   }) : _contactRepository = contactRepository,
        _sharingService = sharingService,
        _birthplaceService = birthplaceService,
-       _contactResolutionService = contactResolutionService {
+       _contactResolutionService = contactResolutionService,
+       _telemetryService = telemetryService ?? const NoOpTelemetryService() {
     _initialize();
   }
 
@@ -108,6 +113,12 @@ interface class HomePageController with ChangeNotifier {
     );
 
     if (contact != null) {
+      unawaited(
+        _telemetryService.logEvent(
+          TelemetryEvents.barcodeViewed,
+          parameters: {'source': 'deep_link'},
+        ),
+      );
       if (context.mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);
         final shower = showBarcodeSheet ?? BarcodeBottomSheet.show;

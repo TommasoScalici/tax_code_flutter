@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared/models/contact.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:shared/theme/app_dimensions.dart';
 import 'package:tax_code_flutter_wear_os/core/theme/wear_colors.dart';
 import 'package:tax_code_flutter_wear_os/core/theme/wear_dimensions.dart';
@@ -40,6 +41,7 @@ class BarcodePage extends StatefulWidget {
 class _BarcodePageState extends State<BarcodePage> {
   final ScrollController _scrollController = ScrollController();
   late final NativeViewService _nativeViewService;
+  TelemetryService? _telemetryService;
   late bool _isQrCode;
   double _dragDistance = 0.0;
 
@@ -48,7 +50,16 @@ class _BarcodePageState extends State<BarcodePage> {
     super.initState();
     _isQrCode = widget.initialIsQrCode;
     _nativeViewService = context.read<NativeViewService>();
+    _telemetryService = context.read<TelemetryService?>();
     unawaited(_enableBrightness());
+    if (_telemetryService != null) {
+      unawaited(
+        _telemetryService!.logEvent(
+          TelemetryEvents.wearBarcodeViewed,
+          parameters: {'format': _isQrCode ? 'qr' : 'code128'},
+        ),
+      );
+    }
   }
 
   @override
@@ -69,17 +80,33 @@ class _BarcodePageState extends State<BarcodePage> {
   }
 
   Future<void> _enableBrightness() async {
-    await _nativeViewService.enableHighBrightnessMode();
+    try {
+      await _nativeViewService.enableHighBrightnessMode();
+    } on Object {
+      // Already logged and reported by NativeViewService.
+    }
   }
 
   Future<void> _disableBrightness() async {
-    await _nativeViewService.disableHighBrightnessMode();
+    try {
+      await _nativeViewService.disableHighBrightnessMode();
+    } on Object {
+      // Already logged and reported by NativeViewService.
+    }
   }
 
   void _toggleFormat() {
     setState(() {
       _isQrCode = !_isQrCode;
     });
+    if (_telemetryService != null) {
+      unawaited(
+        _telemetryService!.logEvent(
+          TelemetryEvents.wearBarcodeFormatToggled,
+          parameters: {'format': _isQrCode ? 'qr' : 'code128'},
+        ),
+      );
+    }
   }
 
   @override

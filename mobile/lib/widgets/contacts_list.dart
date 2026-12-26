@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared/models/contact.dart';
 import 'package:shared/services/review_service.dart';
+import 'package:shared/services/telemetry_service.dart';
 import 'package:tax_code_flutter/controllers/home_page_controller.dart';
 import 'package:tax_code_flutter/core/theme/app_dimensions.dart';
 import 'package:tax_code_flutter/l10n/l10n.dart';
@@ -103,9 +104,10 @@ class _ContactsListState extends State<ContactsList> {
         margin: EdgeInsets.zero,
         contact: contact,
         onShare: () => _onShare(context, contact),
-        onShowBarcode: () => _onShowBarcode(context, contact),
+        onShowBarcode: () => unawaited(_onShowBarcode(context, contact)),
         onEdit: () => _onEdit(context, controller, contact),
         onDelete: () => _onDelete(context, controller, contact),
+        onCopy: () => unawaited(_onCopy(context)),
       ),
     );
   }
@@ -172,12 +174,24 @@ class _ContactsListState extends State<ContactsList> {
       controller.saveContact(editedContact);
 
       if (!context.mounted) return;
-      final reviewService = context.read<ReviewService>();
-      await reviewService.incrementSuccessfulCalculations();
+      final telemetry = context.read<TelemetryService?>();
+      if (telemetry != null) {
+        unawaited(
+          telemetry.logEvent(
+            TelemetryEvents.taxCodeSaved,
+            parameters: {'mode': 'edit', 'is_me': editedContact.isMe ? 1 : 0},
+          ),
+        );
+      }
+
+      final reviewService = context.read<ReviewService?>();
+      await reviewService?.incrementSuccessfulCalculations();
 
       if (!context.mounted) return;
-      final inAppReviewService = context.read<InAppReviewService>();
-      await inAppReviewService.maybeRequestReview();
+      final inAppReviewService = context.read<InAppReviewService?>();
+      await inAppReviewService?.maybeRequestReview(
+        triggerSource: 'edit_contact',
+      );
     }
   }
 
@@ -214,8 +228,47 @@ class _ContactsListState extends State<ContactsList> {
     }
   }
 
-  void _onShowBarcode(BuildContext context, Contact contact) {
-    unawaited(BarcodeBottomSheet.show(context, contact: contact));
+  Future<void> _onCopy(BuildContext context) async {
+    final telemetry = context.read<TelemetryService?>();
+    if (telemetry != null) {
+      unawaited(
+        telemetry.logEvent(
+          TelemetryEvents.taxCodeCopied,
+          parameters: {'source': 'card'},
+        ),
+      );
+    }
+
+    final reviewService = context.read<ReviewService?>();
+    await reviewService?.recordMeaningfulAction();
+
+    if (!context.mounted) return;
+    final inAppReviewService = context.read<InAppReviewService?>();
+    await inAppReviewService?.maybeRequestReview(triggerSource: 'copy_code');
+  }
+
+  Future<void> _onShowBarcode(BuildContext context, Contact contact) async {
+    final telemetry = context.read<TelemetryService?>();
+    if (telemetry != null) {
+      unawaited(
+        telemetry.logEvent(
+          TelemetryEvents.barcodeViewed,
+          parameters: {'source': 'card'},
+        ),
+      );
+    }
+
+    await BarcodeBottomSheet.show(context, contact: contact);
+
+    if (!context.mounted) return;
+    final reviewService = context.read<ReviewService?>();
+    await reviewService?.recordMeaningfulAction();
+
+    if (!context.mounted) return;
+    final inAppReviewService = context.read<InAppReviewService?>();
+    await inAppReviewService?.maybeRequestReview(
+      triggerSource: 'barcode_close',
+    );
   }
 
   void _onShare(BuildContext context, Contact contact) {

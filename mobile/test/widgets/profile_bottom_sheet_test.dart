@@ -9,6 +9,7 @@ import 'package:shared/models/contact.dart';
 import 'package:shared/repositories/contact_repository.dart';
 import 'package:shared/services/auth_service.dart';
 import 'package:shared/services/sync_service.dart';
+import 'package:shared/services/telemetry_consent_service.dart';
 import 'package:tax_code_flutter/controllers/home_page_controller.dart';
 import 'package:tax_code_flutter/core/theme/app_theme.dart';
 import 'package:tax_code_flutter/l10n/app_localizations_setup.dart';
@@ -25,6 +26,9 @@ class MockSyncService extends Mock implements SyncService {}
 
 class MockInAppReviewService extends Mock implements InAppReviewService {}
 
+class MockTelemetryConsentService extends Mock
+    implements TelemetryConsentService {}
+
 void main() {
   setUpAll(setupTests);
 
@@ -34,6 +38,7 @@ void main() {
   late MockHomePageController mockHomeController;
   late MockInfoService mockInfoService;
   late MockInAppReviewService mockInAppReviewService;
+  late MockTelemetryConsentService mockTelemetryConsentService;
   late MockLogger mockLogger;
   late MockContactRepository mockContactRepository;
 
@@ -67,8 +72,17 @@ void main() {
     mockHomeController = MockHomePageController();
     mockInfoService = MockInfoService();
     mockInAppReviewService = MockInAppReviewService();
+    mockTelemetryConsentService = MockTelemetryConsentService();
     mockLogger = MockLogger();
     mockContactRepository = MockContactRepository();
+
+    when(() => mockTelemetryConsentService.isTelemetryEnabled).thenReturn(true);
+    when(
+      () => mockTelemetryConsentService.setTelemetryEnabled(any()),
+    ).thenAnswer((_) async {});
+    when(
+      () => mockTelemetryConsentService.toggleTelemetry(),
+    ).thenAnswer((_) async {});
 
     when(() => mockContactRepository.contacts).thenReturn(sampleContacts);
 
@@ -108,6 +122,9 @@ void main() {
       providers: [
         ChangeNotifierProvider<AuthService>.value(value: mockAuthService),
         ChangeNotifierProvider<SyncService>.value(value: mockSyncService),
+        ChangeNotifierProvider<TelemetryConsentService>.value(
+          value: mockTelemetryConsentService,
+        ),
         ChangeNotifierProvider<HomePageController>.value(
           value: mockHomeController,
         ),
@@ -457,6 +474,29 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(ProfileBottomSheet), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'renders anonymous diagnostics privacy toggle and delegates state changes',
+      (tester) async {
+        setLargeViewport(tester);
+
+        await tester.pumpWidget(
+          buildTestApp(child: const ProfileBottomSheet(isEmbedded: true)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Diagnostica e crash anonimi'), findsOneWidget);
+        final switchFinder = find.byKey(const Key('profile_telemetry_switch'));
+        expect(switchFinder, findsOneWidget);
+
+        await tester.tap(switchFinder);
+        await tester.pumpAndSettle();
+
+        verify(
+          () => mockTelemetryConsentService.setTelemetryEnabled(false),
+        ).called(1);
       },
     );
   });
