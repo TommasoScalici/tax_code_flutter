@@ -101,7 +101,7 @@ jobs:
 
       - name: 📦 Install storeship CLI
         run: |
-          dart pub global activate storeship 0.0.1
+          dart pub global activate storeship 0.0.2
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: 🏪 Validate Play Store metadata, versions & release notes
