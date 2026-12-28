@@ -1,0 +1,46 @@
+name: Sync Play Store Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      sync_listings:
+        description: 'Synchronize store text listings'
+        required: false
+        default: true
+        type: boolean
+      sync_images:
+        description: 'Synchronize store images and screenshots'
+        required: false
+        default: true
+        type: boolean
+      generate:
+        description: 'Run configured generate_commands before syncing'
+        required: false
+        default: true
+        type: boolean
+      dry_run:
+        description: 'Validate and compute sync plan without committing remote changes'
+        required: false
+        default: false
+        type: boolean
+      changes_not_sent_for_review:
+        description: 'Commit edits without sending directly for review'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  sync:
+    uses: TommasoScalici/storeship/.github/workflows/sync_store_assets.yml@67bbfc5a26f93bd85a02b4ffc3b8a923b4517c3c # v0.0.1
+    with:
+      storeship_source: pub
+      storeship_ref: '0.0.1'
+      sync_listings: ${{ inputs.sync_listings }}
+      sync_images: ${{ inputs.sync_images }}
+      generate: ${{ inputs.generate }}
+      dry_run: ${{ inputs.dry_run }}
+      changes_not_sent_for_review: ${{ inputs.changes_not_sent_for_review }}
+      pre_generate_command: dart run tool/setup_ci_stubs.dart
+      archive_assets_path: distribution/play_store/*/images
+    secrets:
+      PLAY_STORE_CREDENTIALS_JSON: ${{ secrets.PLAY_STORE_CREDENTIALS_JSON }}

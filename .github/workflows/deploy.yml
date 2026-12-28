@@ -1,0 +1,67 @@
+name: Deploy Android & Wear OS
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Target Google Play track'
+        required: true
+        default: 'internal'
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      module:
+        description: 'Target module to build and deploy'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - mobile
+          - wearable
+      rollout:
+        description: 'Staged rollout fraction in (0.0, 1.0]'
+        required: false
+        default: '1.0'
+        type: string
+      is_draft:
+        description: 'Publish release in draft status'
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: 'Run pre-flight checks and print deployment plan without uploading'
+        required: false
+        default: false
+        type: boolean
+      changes_not_sent_for_review:
+        description: 'Commit edits without sending directly for review'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  deploy:
+    uses: TommasoScalici/storeship/.github/workflows/deploy_android.yml@67bbfc5a26f93bd85a02b4ffc3b8a923b4517c3c # v0.0.1
+    with:
+      storeship_source: pub
+      storeship_ref: '0.0.1'
+      track: ${{ inputs.track }}
+      module: ${{ inputs.module }}
+      rollout: ${{ inputs.rollout }}
+      is_draft: ${{ inputs.is_draft }}
+      dry_run: ${{ inputs.dry_run }}
+      changes_not_sent_for_review: ${{ inputs.changes_not_sent_for_review }}
+      crashlytics_app_id: '1:1006489964692:android:a699617069cf4c9083a481'
+      build_modules_json: '[{"module":"mobile","working_dir":"mobile","android_dir":"mobile/android"},{"module":"wearable","working_dir":"wearable","android_dir":"wearable/android"}]'
+    secrets:
+      PLAY_STORE_CREDENTIALS_JSON: ${{ secrets.PLAY_STORE_CREDENTIALS_JSON }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+      EXTRA_FILES_JSON: ${{ secrets.EXTRA_FILES_JSON }}
