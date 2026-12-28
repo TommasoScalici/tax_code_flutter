@@ -45,10 +45,10 @@ on:
 
 jobs:
   deploy:
-    uses: TommasoScalici/storeship/.github/workflows/deploy_android.yml@67bbfc5a26f93bd85a02b4ffc3b8a923b4517c3c # v0.0.1
+    uses: TommasoScalici/storeship/.github/workflows/deploy_android.yml@10f45170c54c79f9d7308784e0d20624db6f7868 # v0.0.2
     with:
       storeship_source: pub
-      storeship_ref: '0.0.1'
+      storeship_ref: '0.0.2'
       track: ${{ inputs.track }}
       module: ${{ inputs.module }}
       rollout: ${{ inputs.rollout }}

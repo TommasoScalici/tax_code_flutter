@@ -31,10 +31,10 @@ on:
 
 jobs:
   sync:
-    uses: TommasoScalici/storeship/.github/workflows/sync_store_assets.yml@67bbfc5a26f93bd85a02b4ffc3b8a923b4517c3c # v0.0.1
+    uses: TommasoScalici/storeship/.github/workflows/sync_store_assets.yml@10f45170c54c79f9d7308784e0d20624db6f7868 # v0.0.2
     with:
       storeship_source: pub
-      storeship_ref: '0.0.1'
+      storeship_ref: '0.0.2'
       sync_listings: ${{ inputs.sync_listings }}
       sync_images: ${{ inputs.sync_images }}
       generate: ${{ inputs.generate }}
