@@ -1,0 +1,36 @@
+Tax Code is the modern, smart solution to calculate, scan, and manage Italian Tax Identification Codes (Codice Fiscale) effortlessly.
+
+Whether you need to calculate a fiscal code on the go, scan an existing Health Card (Tessera Sanitaria), or show the barcode at the pharmacy, Tax Code has you covered with an all-new modern interface and offline-first performance.
+
+KEY FEATURES:
+
+• FAST & OFFLINE CALCULATION
+Calculate Italian Tax Identification Codes accurately and instantly. Calculation works 100% offline using an integrated database of Italian municipalities and foreign countries.
+
+• AI-POWERED DOCUMENT SCANNER
+Scan your Health Card (Tessera Sanitaria) or Electronic Identity Card (CIE) with your camera. Our advanced AI automatically detects and fills in personal details and cadastral codes.
+
+• BARCODE & QR CODE GENERATOR
+Display the official Code 39 barcode and QR code on full screen. Perfect for quick scanning at pharmacies, medical clinics, and public offices.
+
+• SMART CONTACT & CARD MANAGEMENT
+Save and organize tax codes for family, friends, or clients in interactive cards. Easily reorder with drag & drop, search instantly, and tap to copy.
+
+• SHARING & EXPORT
+Share contact cards with a single tap, generate printable PDF documents, or export your full database offline in JSON and CSV formats for complete data ownership.
+
+• CLOUD SYNC & GUEST MODE
+Use the app completely offline in Guest Mode, or sign in securely with Google to automatically backup and sync your contacts across all your devices.
+
+• WEAR OS COMPANION
+Access your saved cards and show barcodes directly from your wrist on Wear OS smartwatches.
+
+• ELEGANT DESIGN
+Intuitive, accessible, and battery-friendly interface with automatic Light and Dark theme support.
+
+*** IMPORTANT DISCLAIMER ***
+THIS APP IS NOT REPRESENTATIVE OF, ENDORSED BY, OR AFFILIATED WITH ANY ITALIAN GOVERNMENT AGENCY OR THE AGENZIA DELLE ENTRATE.
+The only officially recognized tax code is the one issued by the Italian Revenue Agency (Agenzia delle Entrate). This app is an independent utility tool designed for personal reference and code calculation. We decline any responsibility for any illicit, inappropriate, or incorrect use of this application.
+
+Official information regarding the Italian Tax Identification Code:
+https://www.agenziaentrate.gov.it/portale/web/english/nse/individuals/tax-identification-number-for-foreign-citizens

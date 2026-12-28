@@ -11,7 +11,8 @@ import 'package:path/path.dart' as p;
 import 'package:shared/testing/screenshot_font_loader.dart';
 
 /// Renders a modern, high-conversion Google Play Store Feature Graphic (1024x500).
-/// Strictly adheres to the Google Play Safe Zone (leaving ~125px margins left/right)
+/// Strictly adheres to the Google Play 16:9 Safe Zone (leaving 116px margins
+/// left/right so ~48.5px remain visible inside 889x500 16:9 search cards)
 /// and utilizes the official app icon for consistent brand identity.
 class FeatureGraphicCanvas extends StatelessWidget {
   const FeatureGraphicCanvas({
@@ -83,48 +84,51 @@ class FeatureGraphicCanvas extends StatelessWidget {
               ),
             ),
           ),
-          // Centered Safe Zone container (horizontal margin 72px ensures no crop even in 16:9)
+          // Centered 16:9 Safe Zone container (116px horizontal padding keeps ~48.5px visual margin inside 889x500 search cards)
           Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 72),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 116,
+                vertical: 36,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // Official Brand App Icon
                   Container(
-                    width: 288,
-                    height: 288,
+                    width: 232,
+                    height: 232,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(64),
+                      borderRadius: BorderRadius.circular(52),
                       boxShadow: [
                         BoxShadow(
                           color: const Color(
                             0xFF10B981,
                           ).withValues(alpha: 0.32),
-                          blurRadius: 48,
-                          spreadRadius: 4,
+                          blurRadius: 42,
+                          spreadRadius: 3,
                         ),
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.55),
-                          blurRadius: 28,
-                          offset: const Offset(0, 12),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
                         ),
                       ],
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(64),
+                      borderRadius: BorderRadius.circular(52),
                       child: iconImage != null
                           ? RawImage(
                               image: iconImage,
-                              width: 288,
-                              height: 288,
+                              width: 232,
+                              height: 232,
                               fit: BoxFit.cover,
                             )
                           : const SizedBox.shrink(),
                     ),
                   ),
 
-                  const SizedBox(width: 48),
+                  const SizedBox(width: 40),
 
                   // Information (Right)
                   Expanded(
@@ -135,14 +139,14 @@ class FeatureGraphicCanvas extends StatelessWidget {
                         // Pill Badge (Active indicator + practical value proposition)
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 9,
+                            horizontal: 16,
+                            vertical: 7,
                           ),
                           decoration: BoxDecoration(
                             color: const Color(
                               0xFF10B981,
                             ).withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(28),
+                            borderRadius: BorderRadius.circular(24),
                             border: Border.all(
                               color: const Color(
                                 0xFF10B981,
@@ -154,8 +158,8 @@ class FeatureGraphicCanvas extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
-                                width: 10,
-                                height: 10,
+                                width: 9,
+                                height: 9,
                                 decoration: const BoxDecoration(
                                   color: Color(0xFF34D399),
                                   shape: BoxShape.circle,
@@ -168,29 +172,30 @@ class FeatureGraphicCanvas extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 9),
                               Text(
                                 badgeText,
                                 style: const TextStyle(
                                   fontFamily: 'Inter',
-                                  fontSize: 17.5,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF34D399),
-                                  letterSpacing: 0.9,
+                                  letterSpacing: 0.8,
                                 ),
                               ),
                             ],
                           ),
                         ),
 
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
 
                         // Title
                         Text(
                           titleText,
+                          maxLines: 1,
                           style: const TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 66,
+                            fontSize: 58,
                             fontWeight: FontWeight.w900,
                             color: Colors.white,
                             letterSpacing: -1.0,
@@ -205,7 +210,7 @@ class FeatureGraphicCanvas extends StatelessWidget {
                           ),
                         ),
 
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
 
                         // Subtitle
                         Text(
@@ -213,7 +218,7 @@ class FeatureGraphicCanvas extends StatelessWidget {
                           maxLines: 2,
                           style: const TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 25,
+                            fontSize: 22,
                             fontWeight: FontWeight.w600,
                             color: Color(0xFFE2E8F0),
                             height: 1.28,
@@ -228,7 +233,7 @@ class FeatureGraphicCanvas extends StatelessWidget {
                           ),
                         ),
 
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 18),
 
                         // Feature Chips (2x2 Grid with aligned columns)
                         Row(
@@ -239,18 +244,18 @@ class FeatureGraphicCanvas extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   _FeatureChip(label: chips[0]),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 10),
                                   _FeatureChip(label: chips[2]),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 14),
+                            const SizedBox(width: 12),
                             IntrinsicWidth(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   _FeatureChip(label: chips[1]),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 10),
                                   _FeatureChip(label: chips[3]),
                                 ],
                               ),
@@ -278,12 +283,12 @@ class _FeatureChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: const Color(0xFF1E293B).withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF475569), width: 1.6),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF475569), width: 1.5),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.28),
@@ -297,7 +302,7 @@ class _FeatureChip extends StatelessWidget {
         textAlign: TextAlign.center,
         style: const TextStyle(
           fontFamily: 'Inter',
-          fontSize: 18,
+          fontSize: 16,
           fontWeight: FontWeight.w700,
           color: Color(0xFFF8FAFC),
           letterSpacing: 0.2,

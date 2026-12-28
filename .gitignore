@@ -3,4 +3,5 @@
 build/
 /screenshots/
 distribution/play_store/*/images/
+**/play-store-credentials.json
 

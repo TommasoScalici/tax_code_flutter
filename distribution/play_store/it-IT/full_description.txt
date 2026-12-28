@@ -1,0 +1,36 @@
+Codice Fiscale è l'app moderna e intuitiva per calcolare, scansionare e gestire il Codice Fiscale italiano in modo rapido e sicuro.
+
+Che tu debba calcolare un nuovo codice fiscale, estrarre i dati da una Tessera Sanitaria con la fotocamera o mostrare il codice a barre in farmacia, Tax Code ti offre un'esperienza fluida, ricca di funzionalità e funzionante anche completamente offline.
+
+FUNZIONALITÀ PRINCIPALI:
+
+• CALCOLO ISTANTANEO ANCHE OFFLINE
+Calcola il tuo codice fiscale o quello di familiari e clienti in pochi istanti. Il calcolo avviene interamente sul dispositivo (100% offline), grazie al database integrato di tutti i comuni italiani e stati esteri.
+
+• SCANNER DOCUMENTI CON INTELLIGENZA ARTIFICIALE
+Inquadra la tua Tessera Sanitaria o Carta d'Identità Elettronica (CIE). L'algoritmo AI avanzato rileva e compila automaticamente i dati anagrafici e il codice catastale in pochi secondi.
+
+• CODICE A BARRE E QR CODE
+Genera e visualizza a schermo intero il Codice a Barre ufficiale (Code 39) e il QR Code, ideali per una lettura rapida in farmacia, studi medici e sportelli pubblici.
+
+• GESTIONE SCHEDE E CONTATTI
+Organizza i codici fiscali salvati in pratiche tessere. Cerca all'istante, riordina le schede con il drag & drop e tocca per copiare il codice fiscale negli appunti.
+
+• CONDIVISIONE ED ESPORTAZIONE DATI
+Condividi la scheda contatto, genera documenti PDF pronti da inviare o stampare, ed esporta il tuo archivio offline in formato JSON o CSV per mantenere il pieno controllo dei tuoi dati.
+
+• SINCRONIZZAZIONE CLOUD E MODALITÀ OSPITE
+Usa l'app come ospite senza registrazione oppure accedi con il tuo account Google per salvare e sincronizzare automaticamente i contatti tra tutti i tuoi dispositivi.
+
+• COMPANION APP WEAR OS
+Porta i tuoi codici fiscali sempre con te: consulta le tessere e mostra il codice a barre direttamente dal tuo smartwatch con Wear OS.
+
+• DESIGN MODERNO E CURATO
+Interfaccia moderna e reattiva con supporto completo e nativo al tema Chiaro e tema Scuro.
+
+*** DISCLAIMER IMPORTANTE ***
+QUESTA APPLICAZIONE NON È RAPPRESENTATIVA, AFFILIATA O APPROVATA DA ALCUN ENTE GOVERNATIVO O DALL'AGENZIA DELLE ENTRATE.
+L'unico codice fiscale legalmente valido è quello rilasciato dall'Agenzia delle Entrate. L'app è uno strumento di utilità per uso personale. Si declina ogni responsabilità per eventuali usi illeciti o impropri dell'applicazione.
+
+Per informazioni ufficiali sul Codice Fiscale:
+https://www.agenziaentrate.gov.it

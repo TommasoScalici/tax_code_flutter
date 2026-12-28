@@ -60,7 +60,7 @@ jobs:
           FUNCTIONS_CHANGED=false
           STORE_ASSETS_CHANGED=false
 
-          if echo "$CHANGED" | grep -qE '^(pubspec\.yaml|pubspec\.lock|analysis_options\.yaml|dart_test\.yaml|shared/|mobile/|wearable/|tool/|\.github/workflows/ci\.yaml)'; then
+          if echo "$CHANGED" | grep -qE '^(pubspec\.yaml|pubspec\.lock|analysis_options\.yaml|dart_test\.yaml|storeship\.yaml|distribution/|shared/|mobile/|wearable/|tool/|\.github/workflows/ci\.yaml)'; then
             FLUTTER_CHANGED=true
           fi
 
@@ -68,7 +68,7 @@ jobs:
             FUNCTIONS_CHANGED=true
           fi
 
-          if echo "$CHANGED" | grep -qE '^(mobile/test/screenshots/|wearable/test/screenshots/|shared/lib/testing/screenshot_font_loader\.dart|mobile/lib/widgets/previews/|mobile/lib/core/theme/|wearable/lib/core/theme/|mobile/lib/l10n/|wearable/lib/l10n/|mobile/assets/fonts/|mobile/assets/images/play_store_icon\.png|dart_test\.yaml|mobile/dart_test\.yaml|wearable/dart_test\.yaml|\.github/workflows/ci\.yaml)'; then
+          if echo "$CHANGED" | grep -qE '^(mobile/test/screenshots/|wearable/test/screenshots/|shared/lib/testing/screenshot_font_loader\.dart|mobile/lib/widgets/previews/|mobile/lib/core/theme/|wearable/lib/core/theme/|mobile/lib/l10n/|wearable/lib/l10n/|mobile/assets/fonts/|mobile/assets/images/play_store_icon\.png|storeship\.yaml|dart_test\.yaml|mobile/dart_test\.yaml|wearable/dart_test\.yaml|\.github/workflows/ci\.yaml)'; then
             STORE_ASSETS_CHANGED=true
           fi
 
@@ -98,6 +98,14 @@ jobs:
 
       - name: Install dependencies (Pub Workspaces)
         run: flutter pub get
+
+      - name: 📦 Install storeship CLI
+        run: |
+          dart pub global activate storeship 0.0.1
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: 🏪 Validate Play Store metadata, versions & release notes
+        run: storeship --config=storeship.yaml validate --metadata-only --versions --whatsnew
 
       - name: 🎨 Verify Dart code formatting
         run: dart format --output=none --set-exit-if-changed shared mobile/lib mobile/test wearable/lib wearable/test tool
@@ -130,6 +138,10 @@ jobs:
       - name: ⌚ Verify store assets generation (wearable)
         if: needs.changes.outputs.store_assets == 'true'
         run: cd wearable && flutter test --tags=store-assets
+
+      - name: 🖼️ Validate generated store PNGs
+        if: needs.changes.outputs.store_assets == 'true'
+        run: storeship --config=storeship.yaml validate --versions --whatsnew
 
   functions-checks:
     name: Firebase Functions Quality & Tests

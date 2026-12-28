@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/TommasoScalici/storeship/main/schema/storeship.schema.json
+app_name: Codice Fiscale
+locales: [it-IT, en-US]
+
+play:
+  package_name: tommasoscalici.taxcode
+  distribution_dir: distribution/play_store
+  whatsnew_dir: distribution/whatsnew
+  credentials_paths:
+    - mobile/android/play-store-credentials.json
+  modules:
+    mobile:
+      pubspec: mobile/pubspec.yaml
+      track_prefix: ""
+      aab_path: mobile/build/app/outputs/bundle/release/app-release.aab
+      mapping_path: mobile/build/app/outputs/mapping/release/mapping.txt
+    wearable:
+      pubspec: wearable/pubspec.yaml
+      track_prefix: "wear:"
+      aab_path: wearable/build/app/outputs/bundle/release/app-release.aab
+      mapping_path: wearable/build/app/outputs/mapping/release/mapping.txt
+  assets:
+    icon:
+      source: mobile/assets/images/play_store_icon.png
+      dimensions: [512, 512]
+    feature_graphic:
+      dimensions: [1024, 500]
+    screenshots:
+      phoneScreenshots:
+        dimensions: [1080, 1920]
+        min_count: 2
+      sevenInchScreenshots:
+        dimensions: [1200, 1920]
+      tenInchScreenshots:
+        dimensions: [1600, 2560]
+      wearScreenshots:
+        dimensions: [512, 512]
+        min_count: 1
+    generate_commands:
+      - working_dir: mobile
+        command: flutter test --tags=store-assets
+      - working_dir: wearable
+        command: flutter test --tags=store-assets
