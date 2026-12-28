@@ -1,32 +1,37 @@
-Tax Code is the modern, smart solution to calculate, scan, and manage Italian Tax Identification Codes (Codice Fiscale) effortlessly.
+Codice Fiscale: Italian Tax ID is the modern, fast, and ad-free app to calculate, scan, and manage Italian Tax Identification Codes (Codice Fiscale) and digital Health Cards (Tessera Sanitaria) effortlessly.
 
-Whether you need to calculate a fiscal code on the go, scan an existing Health Card (Tessera Sanitaria), or show the barcode at the pharmacy, Tax Code has you covered with an all-new modern interface and offline-first performance.
+Whether you need an offline Italian fiscal code calculator on the go, want to scan a Tessera Sanitaria or CIE with your camera, or need to show your barcode at the pharmacy, this app gives you a clean, privacy-first experience that works even without an internet connection.
 
 KEY FEATURES:
 
-• FAST & OFFLINE CALCULATION
-Calculate Italian Tax Identification Codes accurately and instantly. Calculation works 100% offline using an integrated database of Italian municipalities and foreign countries.
+• FAST & 100% OFFLINE CALCULATION
+Calculate accurate Italian Tax Identification Codes (Codice Fiscale) instantly on your device. Uses an integrated database of all Italian municipalities (cadastral codes) and foreign countries — no internet required.
 
 • AI-POWERED DOCUMENT SCANNER
-Scan your Health Card (Tessera Sanitaria) or Electronic Identity Card (CIE) with your camera. Our advanced AI automatically detects and fills in personal details and cadastral codes.
+Point your camera at an Italian Health Card (Tessera Sanitaria) or Electronic Identity Card (CIE). Smart AI scanning automatically extracts personal details and fills the form in seconds.
 
-• BARCODE & QR CODE GENERATOR
-Display the official Code 39 barcode and QR code on full screen. Perfect for quick scanning at pharmacies, medical clinics, and public offices.
+• DIGITAL CARD WITH BARCODE (CODE 128) & QR CODE
+Display a high-contrast full-screen Code 128 barcode and QR code with automatic brightness boost — ready for quick scanning at pharmacies, medical clinics, and public offices.
 
 • SMART CONTACT & CARD MANAGEMENT
-Save and organize tax codes for family, friends, or clients in interactive cards. Easily reorder with drag & drop, search instantly, and tap to copy.
+Save and organize tax codes for yourself, family, friends, or clients in clean interactive cards. Search instantly, reorder with drag & drop, and copy with a single tap.
 
-• SHARING & EXPORT
-Share contact cards with a single tap, generate printable PDF documents, or export your full database offline in JSON and CSV formats for complete data ownership.
+• SHARING & EXPORT (PDF, JSON, CSV)
+Share contact cards in one tap, generate printable PDF documents, or export your full archive offline in JSON and CSV formats for complete data ownership.
 
-• CLOUD SYNC & GUEST MODE
-Use the app completely offline in Guest Mode, or sign in securely with Google to automatically backup and sync your contacts across all your devices.
+• CLOUD SYNC, PRIVACY & GUEST MODE
+Use the app immediately offline in Guest Mode with no account required, or sign in with Google to securely backup and sync your contacts across all devices, with full privacy controls.
 
-• WEAR OS COMPANION
-Access your saved cards and show barcodes directly from your wrist on Wear OS smartwatches.
+• WEAR OS COMPANION APP
+Access your saved tax codes and display Code 128 barcodes or QR codes directly from your wrist on Wear OS smartwatches.
 
-• ELEGANT DESIGN
-Intuitive, accessible, and battery-friendly interface with automatic Light and Dark theme support.
+• MODERN MATERIAL 3 & OLED DARK THEME
+Clean, ad-free, battery-friendly design with native Light and OLED Dark themes.
+
+IDEAL FOR:
+• Expats, international students, and travelers living or working in Italy who need their Codice Fiscale handy.
+• Families keeping multiple Tessera Sanitaria cards ready for pharmacies and clinics.
+• Professionals organizing and exporting client fiscal codes offline.
 
 *** IMPORTANT DISCLAIMER ***
 THIS APP IS NOT REPRESENTATIVE OF, ENDORSED BY, OR AFFILIATED WITH ANY ITALIAN GOVERNMENT AGENCY OR THE AGENZIA DELLE ENTRATE.

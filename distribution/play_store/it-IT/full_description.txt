@@ -1,32 +1,37 @@
-Codice Fiscale è l'app moderna e intuitiva per calcolare, scansionare e gestire il Codice Fiscale italiano in modo rapido e sicuro.
+Codice Fiscale è l'app moderna, veloce e senza pubblicità per calcolare, scansionare e gestire il Codice Fiscale italiano e la Tessera Sanitaria digitale in modo rapido e sicuro.
 
-Che tu debba calcolare un nuovo codice fiscale, estrarre i dati da una Tessera Sanitaria con la fotocamera o mostrare il codice a barre in farmacia, Tax Code ti offre un'esperienza fluida, ricca di funzionalità e funzionante anche completamente offline.
+Che tu debba calcolare un nuovo codice fiscale offline, estrarre automaticamente i dati da una Tessera Sanitaria o CIE con la fotocamera, o mostrare il codice a barre in farmacia, Codice Fiscale ti offre un'esperienza fluida, rispettosa della privacy e sempre pronta anche senza connessione.
 
 FUNZIONALITÀ PRINCIPALI:
 
-• CALCOLO ISTANTANEO ANCHE OFFLINE
-Calcola il tuo codice fiscale o quello di familiari e clienti in pochi istanti. Il calcolo avviene interamente sul dispositivo (100% offline), grazie al database integrato di tutti i comuni italiani e stati esteri.
+• CALCOLO ISTANTANEO 100% OFFLINE
+Calcola il tuo codice fiscale o quello di familiari, amici e clienti in pochi istanti. Il calcolo avviene interamente sul dispositivo, grazie al database aggiornato e integrato di tutti i comuni italiani (codici catastali) e stati esteri.
 
 • SCANNER DOCUMENTI CON INTELLIGENZA ARTIFICIALE
-Inquadra la tua Tessera Sanitaria o Carta d'Identità Elettronica (CIE). L'algoritmo AI avanzato rileva e compila automaticamente i dati anagrafici e il codice catastale in pochi secondi.
+Inquadra la tua Tessera Sanitaria o Carta d'Identità Elettronica (CIE) con la fotocamera. L'algoritmo di scansione IA rileva e compila automaticamente i dati anagrafici e il codice catastale in pochi secondi.
 
-• CODICE A BARRE E QR CODE
-Genera e visualizza a schermo intero il Codice a Barre ufficiale (Code 39) e il QR Code, ideali per una lettura rapida in farmacia, studi medici e sportelli pubblici.
+• TESSERA DIGITALE CON CODICE A BARRE (CODE 128) E QR CODE
+Genera e visualizza a schermo intero il Codice a Barre (Code 128) e il QR Code con luminosità ottimizzata per una lettura immediata in farmacia, studi medici, laboratori e sportelli pubblici.
 
 • GESTIONE SCHEDE E CONTATTI
-Organizza i codici fiscali salvati in pratiche tessere. Cerca all'istante, riordina le schede con il drag & drop e tocca per copiare il codice fiscale negli appunti.
+Organizza tutti i codici fiscali salvati in tessere ordinate. Cerca all'istante per nome o codice, riordina le schede con il drag & drop e tocca per copiare negli appunti.
 
-• CONDIVISIONE ED ESPORTAZIONE DATI
+• CONDIVISIONE ED ESPORTAZIONE DATI (PDF, JSON, CSV)
 Condividi la scheda contatto, genera documenti PDF pronti da inviare o stampare, ed esporta il tuo archivio offline in formato JSON o CSV per mantenere il pieno controllo dei tuoi dati.
 
-• SINCRONIZZAZIONE CLOUD E MODALITÀ OSPITE
-Usa l'app come ospite senza registrazione oppure accedi con il tuo account Google per salvare e sincronizzare automaticamente i contatti tra tutti i tuoi dispositivi.
+• SINCRONIZZAZIONE CLOUD, PRIVACY E MODALITÀ OSPITE
+Usa l'app liberamente come ospite senza registrazione, oppure accedi con il tuo account Google per il backup e la sincronizzazione automatica tra tutti i tuoi dispositivi, con controlli completi sulla privacy.
 
 • COMPANION APP WEAR OS
-Porta i tuoi codici fiscali sempre con te: consulta le tessere e mostra il codice a barre direttamente dal tuo smartwatch con Wear OS.
+Porta i tuoi codici fiscali al polso: consulta le tessere e mostra Codice a Barre e QR Code direttamente dal tuo smartwatch Wear OS.
 
-• DESIGN MODERNO E CURATO
-Interfaccia moderna e reattiva con supporto completo e nativo al tema Chiaro e tema Scuro.
+• DESIGN MODERNO E TEMA SCURO OLED
+Interfaccia Material 3 pulita, senza pubblicità e a basso consumo energetico, con supporto nativo al tema Chiaro e al tema Scuro OLED.
+
+IDEALE PER:
+• Famiglie che vogliono avere sempre a portata di mano le tessere sanitarie di figli e parenti.
+• Chi cerca un calcolatore di codice fiscale offline affidabile in farmacia, studi medici e uffici.
+• Professionisti e utenti che desiderano esportare e archiviare i codici in modo ordinato.
 
 *** DISCLAIMER IMPORTANTE ***
 QUESTA APPLICAZIONE NON È RAPPRESENTATIVA, AFFILIATA O APPROVATA DA ALCUN ENTE GOVERNATIVO O DALL'AGENZIA DELLE ENTRATE.

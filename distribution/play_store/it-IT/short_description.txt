@@ -1,1 +1,1 @@
-Calcola, scansiona con IA e gestisci i codici fiscali, anche offline.
+Calcola il Codice Fiscale offline, scansiona Tessera Sanitaria con IA e barcode

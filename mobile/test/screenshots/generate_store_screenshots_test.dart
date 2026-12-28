@@ -8,9 +8,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:shared/models/birthplace.dart';
 import 'package:shared/models/contact.dart';
 import 'package:shared/testing/screenshot_font_loader.dart';
+import 'package:shared/testing/test_contact_fixtures.dart';
 import 'package:tax_code_flutter/core/theme/app_theme.dart';
 import 'package:tax_code_flutter/l10n/app_localizations_setup.dart';
 import 'package:tax_code_flutter/widgets/barcode_bottom_sheet.dart';
@@ -27,6 +27,7 @@ class _Scenario {
     required this.enHeadline,
     required this.enSubtitle,
     required this.widgetBuilder,
+    this.isDark = false,
   });
 
   final String filename;
@@ -35,6 +36,7 @@ class _Scenario {
   final String enHeadline;
   final String enSubtitle;
   final Widget Function(Locale locale) widgetBuilder;
+  final bool isDark;
 }
 
 Widget _buildBarcodeScenario(Locale locale, Contact contact) {
@@ -92,49 +94,38 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
   });
 
-  final sampleContact = Contact(
-    id: '1',
-    firstName: 'Mario',
-    lastName: 'Rossi',
-    gender: 'M',
-    birthDate: DateTime(1980, 1, 15),
-    birthPlace: const Birthplace(name: 'Roma', state: 'RM', code: 'H501'),
-    taxCode: 'RSSMRA80A15H501U',
-    listIndex: 0,
-  );
+  final sampleContact = TestContactFixtures.marioRossi;
 
   final scenarios = [
     _Scenario(
-      filename: '01_dashboard_empty',
+      filename: '01_dashboard_contacts',
       itHeadline: 'Tutti i tuoi codici fiscali, sempre con te',
       itSubtitle:
-          'Archivia, organizza e consulta in qualsiasi momento, anche offline.',
-      enHeadline: 'Your tax codes, always with you',
-      enSubtitle: 'Store, organize and access anytime, fully offline.',
-      widgetBuilder: (locale) => DashboardScreenPreview(
-        locale: locale,
-        initialContacts: const [],
-        showToolbar: false,
-      ),
-    ),
-    _Scenario(
-      filename: '02_dashboard_contacts',
-      itHeadline: 'Gestione multipla e verifica istantanea',
-      itSubtitle:
-          'Elenco intuitivo, ricerca istantanea e badge con codice verificato.',
-      enHeadline: 'Multi-profile storage & verified codes',
+          'Tessere organizzate, ricerca istantanea e copia con un tocco, anche offline.',
+      enHeadline: 'Your Italian tax codes, always with you',
       enSubtitle:
-          'Intuitive list, instant search and verified fiscal code badge.',
+          'Organized cards, instant search, and one-tap copy — fully offline.',
       widgetBuilder: (locale) =>
           DashboardScreenPreview(locale: locale, showToolbar: false),
     ),
     _Scenario(
-      filename: '03_form_completed',
-      itHeadline: 'Calcolo in tempo reale con anteprima live',
+      filename: '02_barcode_qr',
+      itHeadline: 'Tessera sanitaria digitale',
       itSubtitle:
-          "Inserisci i dati anagrafici e visualizza il codice all'istante.",
-      enHeadline: 'Real-time calculation with live preview',
-      enSubtitle: 'Fill in personal details and see the tax code update live.',
+          'Codice a barre Code 128 e QR Code per farmacie e studi medici.',
+      enHeadline: 'Digital health card ready to scan',
+      enSubtitle:
+          'Code 128 barcode and QR code ready for pharmacies and clinics.',
+      widgetBuilder: (locale) => _buildBarcodeScenario(locale, sampleContact),
+    ),
+    _Scenario(
+      filename: '03_form_completed',
+      itHeadline: 'Calcolo istantaneo con anteprima',
+      itSubtitle:
+          'Inserisci i dati anagrafici e ottieni subito il codice fiscale.',
+      enHeadline: 'Instant calculation with live preview',
+      enSubtitle:
+          'Enter personal details and see the tax code calculated live.',
       widgetBuilder: (locale) => FormScreenPreview(
         locale: locale,
         initialContact: sampleContact,
@@ -142,25 +133,30 @@ void main() {
       ),
     ),
     _Scenario(
-      filename: '04_barcode_qr',
-      itHeadline: 'Tessera sanitaria digitale sempre a portata',
+      filename: '04_ocr_ai',
+      itHeadline: 'Scansione documenti con fotocamera IA',
       itSubtitle:
-          'Codice a barre Code 39 e QR Code pronti per farmacie e studi medici.',
-      enHeadline: 'Digital health card with barcode & QR',
+          'Inquadra Tessera Sanitaria o CIE: estrazione automatica in un attimo.',
+      enHeadline: 'Smart document scanning with AI camera',
       enSubtitle:
-          'Standard Code 39 barcode and QR code ready for pharmacies & clinics.',
-      widgetBuilder: (locale) => _buildBarcodeScenario(locale, sampleContact),
-    ),
-    _Scenario(
-      filename: '05_ocr_ai',
-      itHeadline: 'Scansione intelligente con Gemini IA',
-      itSubtitle:
-          'Inquadra la tessera: estrazione automatica dei dati in un istante.',
-      enHeadline: 'Smart document scanning with Gemini AI',
-      enSubtitle:
-          'Point at the health card: instant automatic data extraction.',
+          'Point at a Health Card or CIE: automatic data extraction in seconds.',
       widgetBuilder: (locale) =>
           FormScreenPreview(locale: locale, showToolbar: false),
+    ),
+    _Scenario(
+      filename: '05_dark_mode',
+      itHeadline: 'Tema scuro OLED e backup cloud',
+      itSubtitle:
+          'Design elegante a basso consumo, sincronizzazione sicura e app Wear OS.',
+      enHeadline: 'OLED dark theme & secure cloud sync',
+      enSubtitle:
+          'Battery-friendly dark UI, optional cloud backup, and Wear OS app.',
+      isDark: true,
+      widgetBuilder: (locale) => DashboardScreenPreview(
+        locale: locale,
+        isDarkMode: true,
+        showToolbar: false,
+      ),
     ),
   ];
 
@@ -229,6 +225,7 @@ void main() {
                   spec: spec,
                   headline: headline,
                   subtitle: subtitle,
+                  isDark: scenario.isDark,
                   child: scenario.widgetBuilder(locale),
                 ),
               ),
@@ -261,9 +258,7 @@ void main() {
     }
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
     addTearDown(() async {

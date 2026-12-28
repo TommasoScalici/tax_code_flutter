@@ -51,8 +51,8 @@ class ShowcaseDeviceSpec {
     subtitleFontSize: 26,
     headerPaddingTop: 64,
     headerPaddingBottom: 28,
-    logicalWidth: 412,
-    logicalHeight: 915,
+    logicalWidth: 432,
+    logicalHeight: 960,
     statusBarHeight: 44,
     navigationBarHeight: 24,
   );
