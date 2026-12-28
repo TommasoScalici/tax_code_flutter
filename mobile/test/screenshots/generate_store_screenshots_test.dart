@@ -1,12 +1,16 @@
+@Tags(['store-assets'])
+library;
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared/models/birthplace.dart';
 import 'package:shared/models/contact.dart';
+import 'package:shared/testing/screenshot_font_loader.dart';
 import 'package:tax_code_flutter/core/theme/app_theme.dart';
 import 'package:tax_code_flutter/l10n/app_localizations_setup.dart';
 import 'package:tax_code_flutter/widgets/barcode_bottom_sheet.dart';
@@ -14,14 +18,6 @@ import 'package:tax_code_flutter/widgets/previews/dashboard_screen_preview.dart'
 import 'package:tax_code_flutter/widgets/previews/form_screen_preview.dart';
 
 import 'showcase_canvas.dart';
-
-String _resolveOutputDir(String path) {
-  if (Directory.current.path.endsWith('mobile') ||
-      Directory.current.path.endsWith('wearable')) {
-    return '../$path';
-  }
-  return path;
-}
 
 class _Scenario {
   const _Scenario({
@@ -96,128 +92,6 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
   });
 
-  String? findFlutterRoot() {
-    final flutterRootEnv = Platform.environment['FLUTTER_ROOT'];
-    if (flutterRootEnv != null && flutterRootEnv.isNotEmpty) {
-      return flutterRootEnv;
-    }
-    final pathEnv = Platform.environment['PATH'] ?? '';
-    final separator = Platform.isWindows ? ';' : ':';
-    for (final dir in pathEnv.split(separator)) {
-      if (dir.isEmpty) continue;
-      final cleanDir = dir.replaceAll('"', '');
-      final flutterExe = File(
-        Platform.isWindows ? '$cleanDir\\flutter.bat' : '$cleanDir/flutter',
-      );
-      if (flutterExe.existsSync()) {
-        return Directory(cleanDir).parent.path;
-      }
-    }
-    final localAppData = Platform.environment['LOCALAPPDATA'];
-    if (localAppData != null) {
-      final candidate = '$localAppData\\flutter';
-      if (Directory(candidate).existsSync()) {
-        return candidate;
-      }
-    }
-    return null;
-  }
-
-  Future<void> loadFonts(WidgetTester tester) async {
-    await tester.runAsync(() async {
-      // 1. Text fonts (Inter, Arial, JetBrains Mono, Roboto)
-      final winDir =
-          Platform.environment['WINDIR'] ??
-          Platform.environment['SYSTEMROOT'] ??
-          r'C:\Windows';
-      final fontFiles = [
-        '$winDir\\Fonts\\segoeui.ttf',
-        '$winDir\\Fonts\\arial.ttf',
-      ];
-
-      for (final path in fontFiles) {
-        final file = File(path);
-        if (file.existsSync()) {
-          final fontData = await file.readAsBytes();
-          for (final family in [
-            'Arial',
-            'Inter',
-            'JetBrainsMono',
-            'JetBrains Mono',
-            'Roboto',
-          ]) {
-            final loader = FontLoader(family)
-              ..addFont(Future.value(ByteData.sublistView(fontData)));
-            await loader.load();
-          }
-          break;
-        }
-      }
-
-      // 2. MaterialIcons font
-      final flutterRoot = findFlutterRoot();
-      if (flutterRoot != null) {
-        final miFile = File(
-          Platform.isWindows
-              ? '$flutterRoot\\bin\\cache\\artifacts\\material_fonts\\materialicons-regular.otf'
-              : '$flutterRoot/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
-        );
-        if (miFile.existsSync()) {
-          final data = await miFile.readAsBytes();
-          for (final family in [
-            'MaterialIcons',
-            'packages/flutter/MaterialIcons',
-          ]) {
-            final loader = FontLoader(family)
-              ..addFont(Future.value(ByteData.sublistView(data)));
-            await loader.load();
-          }
-        }
-      }
-
-      // 3. MaterialSymbols icons
-      final pubCache =
-          Platform.environment['PUB_CACHE'] ??
-          (Platform.environment['LOCALAPPDATA'] != null
-              ? '${Platform.environment['LOCALAPPDATA']}\\Pub\\Cache'
-              : (Platform.environment['USERPROFILE'] != null
-                    ? '${Platform.environment['USERPROFILE']}\\.pub-cache'
-                    : null));
-      if (pubCache != null) {
-        final hostedDir = Directory('$pubCache\\hosted\\pub.dev');
-        if (hostedDir.existsSync()) {
-          final matchedDirs = hostedDir
-              .listSync()
-              .whereType<Directory>()
-              .where((d) => d.path.contains('material_symbols_icons'))
-              .toList();
-          if (matchedDirs.isNotEmpty) {
-            final symbolsDir = matchedDirs.first;
-            final symbolsFiles = [
-              'MaterialSymbolsRounded',
-              'MaterialSymbolsOutlined',
-              'MaterialSymbolsSharp',
-            ];
-            for (final sym in symbolsFiles) {
-              final symFile = File('${symbolsDir.path}\\lib\\fonts\\$sym.ttf');
-              if (symFile.existsSync()) {
-                final data = await symFile.readAsBytes();
-                for (final family in [
-                  sym,
-                  'packages/material_symbols_icons/$sym',
-                ]) {
-                  final loader = FontLoader(family)
-                    ..addFont(Future.value(ByteData.sublistView(data)));
-                  await loader.load();
-                }
-              }
-            }
-          }
-        }
-      }
-    });
-  }
-
   final sampleContact = Contact(
     id: '1',
     firstName: 'Mario',
@@ -291,22 +165,22 @@ void main() {
   ];
 
   final devices = {
-    'phone': ShowcaseDeviceSpec.phone,
-    'tablet_7': ShowcaseDeviceSpec.tablet7,
-    'tablet_10': ShowcaseDeviceSpec.tablet10,
+    'phoneScreenshots': ShowcaseDeviceSpec.phone,
+    'sevenInchScreenshots': ShowcaseDeviceSpec.tablet7,
+    'tenInchScreenshots': ShowcaseDeviceSpec.tablet10,
   };
 
-  final locales = {'it': const Locale('it'), 'en': const Locale('en')};
+  final locales = {'it-IT': const Locale('it'), 'en-US': const Locale('en')};
 
   testWidgets('Generate all Google Play Store showcase screenshots', (
     tester,
   ) async {
-    await loadFonts(tester);
+    await tester.runAsync(ScreenshotFontLoader.loadFonts);
 
     var totalGenerated = 0;
 
     for (final localeEntry in locales.entries) {
-      final langKey = localeEntry.key;
+      final localeKey = localeEntry.key;
       final locale = localeEntry.value;
 
       for (final deviceEntry in devices.entries) {
@@ -314,7 +188,15 @@ void main() {
         final spec = deviceEntry.value;
 
         final outputDir = Directory(
-          _resolveOutputDir('screenshots/play_store/$langKey/$deviceKey'),
+          ScreenshotFontLoader.resolveWorkspacePath(
+            p.join(
+              'distribution',
+              'play_store',
+              localeKey,
+              'images',
+              deviceKey,
+            ),
+          ),
         );
         if (!outputDir.existsSync()) {
           outputDir.createSync(recursive: true);
@@ -328,10 +210,11 @@ void main() {
         );
 
         for (final scenario in scenarios) {
-          final headline = langKey == 'it'
+          final isItalian = locale.languageCode == 'it';
+          final headline = isItalian
               ? scenario.itHeadline
               : scenario.enHeadline;
-          final subtitle = langKey == 'it'
+          final subtitle = isItalian
               ? scenario.itSubtitle
               : scenario.enSubtitle;
 
@@ -365,7 +248,7 @@ void main() {
             final bytes = byteData!.buffer.asUint8List();
 
             final targetFile = File(
-              '${outputDir.path}/${scenario.filename}.png',
+              p.join(outputDir.path, '${scenario.filename}.png'),
             );
             await targetFile.writeAsBytes(bytes);
 

@@ -2,4 +2,5 @@
 .dart_tool/
 build/
 /screenshots/
+distribution/play_store/*/images/
 

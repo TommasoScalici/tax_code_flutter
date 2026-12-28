@@ -16,11 +16,7 @@ abstract final class AppTypography {
   static const String fontFamilyMono = 'JetBrainsMono';
 
   /// Fallback fonts for monospace code displays.
-  static const List<String> fontFamilyMonoFallback = [
-    'JetBrains Mono',
-    'Courier',
-    'monospace',
-  ];
+  static const List<String> fontFamilyMonoFallback = ['Courier', 'monospace'];
 
   static TextStyle _fontInter({
     required double fontSize,

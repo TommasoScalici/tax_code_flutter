@@ -6,4 +6,5 @@ export 'fake_sync_service.dart';
 export 'fake_tax_code_service.dart';
 export 'fake_telemetry_service.dart';
 export 'fake_user.dart';
+export 'screenshot_font_loader.dart';
 export 'test_contact_fixtures.dart';

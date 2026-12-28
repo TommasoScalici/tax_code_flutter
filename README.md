@@ -109,8 +109,8 @@ tax_code_flutter/
    ```bash
    # Flutter suites
    cd shared && flutter test
-   cd ../mobile && flutter test
-   cd ../wearable && flutter test
+   cd ../mobile && flutter test --exclude-tags=store-assets
+   cd ../wearable && flutter test --exclude-tags=store-assets
 
    # Cloud functions suite
    cd ../functions && npm test
@@ -146,11 +146,11 @@ tax_code_flutter/
    # Or on Windows PowerShell:
    ./tool/hooks/pre-commit.ps1
 
-   # Generate Play Store showcase screenshots (Mobile)
-   cd mobile && flutter test test/screenshots/generate_store_screenshots_test.dart
+   # Generate Play Store showcase screenshots & feature graphic (Mobile)
+   cd mobile && flutter test --tags=store-assets
 
    # Generate Play Store showcase screenshots (Wear OS)
-   cd wearable && flutter test test/screenshots/generate_wear_screenshots_test.dart
+   cd wearable && flutter test --tags=store-assets
    ```
 
 ---

@@ -1,17 +1,14 @@
+@Tags(['store-assets'])
+library;
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-String _resolveAssetPath(String relativePath) {
-  if (Directory.current.path.endsWith('mobile')) {
-    return relativePath;
-  }
-  return 'mobile/$relativePath';
-}
+import 'package:path/path.dart' as p;
+import 'package:shared/testing/screenshot_font_loader.dart';
 
 /// Renders a modern, high-conversion Google Play Store Feature Graphic (1024x500).
 /// Strictly adheres to the Google Play Safe Zone (leaving ~125px margins left/right)
@@ -317,27 +314,12 @@ void main() {
     ui.Image? iconImage;
 
     await tester.runAsync(() async {
-      final interFiles = [
-        _resolveAssetPath('assets/fonts/Inter-Regular.ttf'),
-        _resolveAssetPath('assets/fonts/Inter-Medium.ttf'),
-        _resolveAssetPath('assets/fonts/Inter-SemiBold.ttf'),
-        _resolveAssetPath('assets/fonts/Inter-Bold.ttf'),
-      ];
-
-      for (final family in ['Inter', 'Arial', 'Roboto']) {
-        final loader = FontLoader(family);
-        for (final path in interFiles) {
-          final file = File(path);
-          if (file.existsSync()) {
-            final data = await file.readAsBytes();
-            loader.addFont(Future.value(ByteData.sublistView(data)));
-          }
-        }
-        await loader.load();
-      }
+      await ScreenshotFontLoader.loadFonts();
 
       final iconFile = File(
-        _resolveAssetPath('assets/images/play_store_icon.png'),
+        ScreenshotFontLoader.resolveWorkspacePath(
+          p.join('mobile', 'assets', 'images', 'play_store_icon.png'),
+        ),
       );
       if (iconFile.existsSync()) {
         final bytes = await iconFile.readAsBytes();
@@ -348,8 +330,24 @@ void main() {
     });
 
     final targets = {
-      'it': _resolveAssetPath('assets/images/feature_graphic_it.png'),
-      'en': _resolveAssetPath('assets/images/feature_graphic_en.png'),
+      'it-IT': ScreenshotFontLoader.resolveWorkspacePath(
+        p.join(
+          'distribution',
+          'play_store',
+          'it-IT',
+          'images',
+          'featureGraphic.png',
+        ),
+      ),
+      'en-US': ScreenshotFontLoader.resolveWorkspacePath(
+        p.join(
+          'distribution',
+          'play_store',
+          'en-US',
+          'images',
+          'featureGraphic.png',
+        ),
+      ),
     };
 
     tester.view.physicalSize = const Size(1024, 500);
@@ -357,8 +355,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1024, 500));
 
     for (final entry in targets.entries) {
-      final isIt = entry.key == 'it';
-      final relativePath = entry.value;
+      final isIt = entry.key == 'it-IT';
+      final outputPath = entry.value;
       final repaintKey = GlobalKey();
 
       await tester.pumpWidget(
@@ -381,7 +379,8 @@ void main() {
         final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
         final bytes = byteData!.buffer.asUint8List();
 
-        final targetFile = File(relativePath);
+        final targetFile = File(outputPath);
+        await targetFile.parent.create(recursive: true);
         await targetFile.writeAsBytes(bytes);
 
         expect(targetFile.existsSync(), isTrue);

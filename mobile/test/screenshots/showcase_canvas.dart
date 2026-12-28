@@ -42,15 +42,15 @@ class ShowcaseDeviceSpec {
 
   static const phone = ShowcaseDeviceSpec(
     canvasWidth: 1080,
-    canvasHeight: 2400,
-    deviceWidth: 820,
-    deviceHeight: 1820,
-    deviceBorderRadius: 48,
-    deviceBezelWidth: 12,
-    headlineFontSize: 72,
-    subtitleFontSize: 34,
-    headerPaddingTop: 100,
-    headerPaddingBottom: 40,
+    canvasHeight: 1920,
+    deviceWidth: 666,
+    deviceHeight: 1480,
+    deviceBorderRadius: 44,
+    deviceBezelWidth: 10,
+    headlineFontSize: 54,
+    subtitleFontSize: 26,
+    headerPaddingTop: 64,
+    headerPaddingBottom: 28,
     logicalWidth: 412,
     logicalHeight: 915,
     statusBarHeight: 44,
@@ -194,7 +194,7 @@ class StoreShowcaseCanvas extends StatelessWidget {
                         headline,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: 'Arial',
+                          fontFamily: 'Inter',
                           fontSize: spec.headlineFontSize,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
@@ -216,7 +216,7 @@ class StoreShowcaseCanvas extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: 'Arial',
+                          fontFamily: 'Inter',
                           fontSize: spec.subtitleFontSize,
                           fontWeight: FontWeight.w500,
                           color: const Color(0xFFE2E8F0),
@@ -366,7 +366,7 @@ class _DeviceStatusBar extends StatelessWidget {
             Text(
               '09:41',
               style: TextStyle(
-                fontFamily: 'Arial',
+                fontFamily: 'Inter',
                 fontSize: AppFontSizes.titleSm,
                 fontWeight: FontWeight.w700,
                 color: color,
