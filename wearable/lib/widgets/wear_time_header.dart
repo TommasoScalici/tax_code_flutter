@@ -12,6 +12,10 @@ import 'package:tax_code_flutter_wear_os/core/theme/wear_typography.dart';
 class WearTimeHeader extends StatefulWidget {
   const WearTimeHeader({super.key});
 
+  /// Clock provider overridable in tests for deterministic screenshots.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   @override
   State<WearTimeHeader> createState() => _WearTimeHeaderState();
 }
@@ -23,20 +27,20 @@ class _WearTimeHeaderState extends State<WearTimeHeader> {
   @override
   void initState() {
     super.initState();
-    _currentTime = DateTime.now();
+    _currentTime = WearTimeHeader.clock();
     _scheduleNextMinuteTick();
   }
 
   void _scheduleNextMinuteTick() {
     _timer?.cancel();
-    final now = DateTime.now();
+    final now = WearTimeHeader.clock();
     final msUntilNextMinute = (60 - now.second) * 1000 - now.millisecond;
     _timer = Timer(
       Duration(milliseconds: msUntilNextMinute > 0 ? msUntilNextMinute : 1000),
       () {
         if (!mounted) return;
         setState(() {
-          _currentTime = DateTime.now();
+          _currentTime = WearTimeHeader.clock();
         });
         _startPeriodicTimer();
       },
@@ -48,7 +52,7 @@ class _WearTimeHeaderState extends State<WearTimeHeader> {
     _timer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (!mounted) return;
       setState(() {
-        _currentTime = DateTime.now();
+        _currentTime = WearTimeHeader.clock();
       });
     });
   }

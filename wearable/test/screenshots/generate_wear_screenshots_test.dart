@@ -21,6 +21,7 @@ import 'package:tax_code_flutter_wear_os/screens/auth_gate.dart';
 import 'package:tax_code_flutter_wear_os/screens/barcode_page.dart';
 import 'package:tax_code_flutter_wear_os/services/native_view_service.dart';
 import 'package:tax_code_flutter_wear_os/widgets/contacts_list.dart';
+import 'package:tax_code_flutter_wear_os/widgets/wear_time_header.dart';
 
 //--- Mocks ---//
 
@@ -72,6 +73,8 @@ void main() {
   late MockNativeViewService mockNativeViewService;
 
   setUp(() {
+    WearTimeHeader.clock = () => DateTime(2026, 1, 1, 9, 41);
+
     mockAuthService = MockAuthService();
     when(() => mockAuthService.addListener(any())).thenAnswer((_) {});
     when(() => mockAuthService.removeListener(any())).thenAnswer((_) {});
@@ -108,29 +111,14 @@ void main() {
     ).thenAnswer((_) async {});
   });
 
+  tearDown(() {
+    WearTimeHeader.clock = DateTime.now;
+  });
+
   final scenarios = [
-    // 1) Welcome / Login screen
+    // 1) Contacts list (primary showcase screen)
     _WearScenario(
-      filename: '01_welcome_login',
-      widgetBuilder: (locale) => ChangeNotifierProvider<AuthService>.value(
-        value: mockAuthService,
-        child: const AuthGate(homePage: SizedBox()),
-      ),
-    ),
-
-    // 2) Empty state (companion sync invite)
-    _WearScenario(
-      filename: '02_empty_state',
-      widgetBuilder: (locale) =>
-          ChangeNotifierProvider<ContactsListController>.value(
-            value: mockEmptyController,
-            child: const ContactsList(),
-          ),
-    ),
-
-    // 3) Contacts list
-    _WearScenario(
-      filename: '03_contacts_list',
+      filename: '01_contacts_list',
       widgetBuilder: (locale) =>
           ChangeNotifierProvider<ContactsListController>.value(
             value: mockLoadedController,
@@ -138,9 +126,9 @@ void main() {
           ),
     ),
 
-    // 4) Barcode Code 128 (1D)
+    // 2) Barcode Code 128 (1D)
     _WearScenario(
-      filename: '04_barcode_code128',
+      filename: '02_barcode_code128',
       widgetBuilder: (locale) => Provider<NativeViewService>.value(
         value: mockNativeViewService,
         child: BarcodePage(
@@ -150,9 +138,9 @@ void main() {
       ),
     ),
 
-    // 5) Barcode QR Code (2D)
+    // 3) Barcode QR Code (2D)
     _WearScenario(
-      filename: '05_barcode_qr',
+      filename: '03_barcode_qr',
       widgetBuilder: (locale) => Provider<NativeViewService>.value(
         value: mockNativeViewService,
         child: BarcodePage(
@@ -160,6 +148,25 @@ void main() {
           contact: sampleMarioRossi,
           initialIsQrCode: true,
         ),
+      ),
+    ),
+
+    // 4) Empty state (companion sync invite)
+    _WearScenario(
+      filename: '04_empty_state',
+      widgetBuilder: (locale) =>
+          ChangeNotifierProvider<ContactsListController>.value(
+            value: mockEmptyController,
+            child: const ContactsList(),
+          ),
+    ),
+
+    // 5) Welcome / Login screen
+    _WearScenario(
+      filename: '05_welcome_login',
+      widgetBuilder: (locale) => ChangeNotifierProvider<AuthService>.value(
+        value: mockAuthService,
+        child: const AuthGate(homePage: SizedBox()),
       ),
     ),
   ];
@@ -173,7 +180,7 @@ void main() {
 
       var totalGenerated = 0;
       const canvasDimension = 512.0;
-      const logicalDimension = 200.0;
+      const logicalDimension = 224.0;
 
       for (final localeEntry in locales.entries) {
         final localeKey = localeEntry.key;
@@ -251,12 +258,15 @@ void main() {
                               width: logicalDimension,
                               height: logicalDimension,
                               child: MediaQuery(
-                                data: const MediaQueryData(
-                                  size: Size(
+                                data: MediaQueryData(
+                                  size: const Size(
                                     logicalDimension,
                                     logicalDimension,
                                   ),
-                                  devicePixelRatio: 2.56,
+                                  devicePixelRatio:
+                                      canvasDimension / logicalDimension,
+                                  alwaysUse24HourFormat:
+                                      locale.languageCode == 'it',
                                 ),
                                 child: scenario.widgetBuilder(locale),
                               ),

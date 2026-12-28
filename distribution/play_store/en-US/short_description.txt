@@ -1,1 +1,1 @@
-Calculate, scan with AI, and manage Italian Tax Identification Codes.
+Calculate Italian Codice Fiscale offline, scan Health Cards with AI & barcode
