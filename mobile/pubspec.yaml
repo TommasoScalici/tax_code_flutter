@@ -68,6 +68,7 @@ dev_dependencies:
   mocktail: ^1.0.5
   network_image_mock: ^2.1.1
   package_info_plus_platform_interface: ^4.1.0
+  path: ^1.9.1
   plugin_platform_interface: ^2.1.8
   remove_unused_localizations: ^1.1.2
   very_good_analysis: ^11.0.0
@@ -93,12 +94,6 @@ flutter:
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
     - family: JetBrainsMono
-      fonts:
-        - asset: assets/fonts/JetBrainsMono-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/JetBrainsMono-Bold.ttf
-          weight: 700
-    - family: JetBrains Mono
       fonts:
         - asset: assets/fonts/JetBrainsMono-Regular.ttf
           weight: 400

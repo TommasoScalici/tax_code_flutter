@@ -1,15 +1,19 @@
+@Tags(['store-assets'])
+library;
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:shared/models/birthplace.dart';
 import 'package:shared/models/contact.dart';
 import 'package:shared/services/auth_service.dart';
+import 'package:shared/testing/screenshot_font_loader.dart';
 import 'package:tax_code_flutter_wear_os/controllers/contacts_list_controller.dart';
 import 'package:tax_code_flutter_wear_os/core/theme/wear_theme.dart';
 import 'package:tax_code_flutter_wear_os/l10n/app_localizations_setup.dart';
@@ -17,14 +21,6 @@ import 'package:tax_code_flutter_wear_os/screens/auth_gate.dart';
 import 'package:tax_code_flutter_wear_os/screens/barcode_page.dart';
 import 'package:tax_code_flutter_wear_os/services/native_view_service.dart';
 import 'package:tax_code_flutter_wear_os/widgets/contacts_list.dart';
-
-String _resolveOutputDir(String path) {
-  if (Directory.current.path.endsWith('mobile') ||
-      Directory.current.path.endsWith('wearable')) {
-    return '../$path';
-  }
-  return path;
-}
 
 //--- Mocks ---//
 
@@ -46,104 +42,6 @@ class _WearScenario {
 
 void main() {
   setUpAll(TestWidgetsFlutterBinding.ensureInitialized);
-
-  String? findFlutterRoot() {
-    final flutterRootEnv = Platform.environment['FLUTTER_ROOT'];
-    if (flutterRootEnv != null && flutterRootEnv.isNotEmpty) {
-      return flutterRootEnv;
-    }
-    final pathEnv = Platform.environment['PATH'] ?? '';
-    final separator = Platform.isWindows ? ';' : ':';
-    for (final dir in pathEnv.split(separator)) {
-      if (dir.isEmpty) continue;
-      final cleanDir = dir.replaceAll('"', '');
-      final flutterExe = File(
-        Platform.isWindows ? '$cleanDir\\flutter.bat' : '$cleanDir/flutter',
-      );
-      if (flutterExe.existsSync()) {
-        return Directory(cleanDir).parent.path;
-      }
-    }
-    final localAppData = Platform.environment['LOCALAPPDATA'];
-    if (localAppData != null) {
-      final candidate = '$localAppData\\flutter';
-      if (Directory(candidate).existsSync()) {
-        return candidate;
-      }
-    }
-    return null;
-  }
-
-  Future<void> loadFonts(WidgetTester tester) async {
-    await tester.runAsync(() async {
-      final winDir =
-          Platform.environment['WINDIR'] ??
-          Platform.environment['SYSTEMROOT'] ??
-          r'C:\Windows';
-
-      // 1. Text fonts (Segoe UI, Arial, Roboto, Inter with regular and bold)
-      final fontFiles = [
-        '$winDir\\Fonts\\segoeui.ttf',
-        '$winDir\\Fonts\\segoeuib.ttf',
-        '$winDir\\Fonts\\segoeuisl.ttf',
-        '$winDir\\Fonts\\arial.ttf',
-        '$winDir\\Fonts\\arialbd.ttf',
-      ];
-
-      for (final family in ['Segoe UI', 'Arial', 'Roboto', 'Inter']) {
-        final loader = FontLoader(family);
-        for (final path in fontFiles) {
-          final file = File(path);
-          if (file.existsSync()) {
-            final fontData = await file.readAsBytes();
-            loader.addFont(Future.value(ByteData.sublistView(fontData)));
-          }
-        }
-        await loader.load();
-      }
-
-      // 2. Monospace fonts (for Codice Fiscale badge and optical presentation)
-      final monoFiles = [
-        '$winDir\\Fonts\\consola.ttf',
-        '$winDir\\Fonts\\consolab.ttf',
-        '$winDir\\Fonts\\cour.ttf',
-        '$winDir\\Fonts\\courbd.ttf',
-      ];
-
-      for (final family in ['monospace', 'Courier', 'Consolas']) {
-        final loader = FontLoader(family);
-        for (final path in monoFiles) {
-          final file = File(path);
-          if (file.existsSync()) {
-            final fontData = await file.readAsBytes();
-            loader.addFont(Future.value(ByteData.sublistView(fontData)));
-          }
-        }
-        await loader.load();
-      }
-
-      // 3. MaterialIcons font
-      final flutterRoot = findFlutterRoot();
-      if (flutterRoot != null) {
-        final miFile = File(
-          Platform.isWindows
-              ? '$flutterRoot\\bin\\cache\\artifacts\\material_fonts\\materialicons-regular.otf'
-              : '$flutterRoot/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
-        );
-        if (miFile.existsSync()) {
-          final data = await miFile.readAsBytes();
-          for (final family in [
-            'MaterialIcons',
-            'packages/flutter/MaterialIcons',
-          ]) {
-            final loader = FontLoader(family)
-              ..addFont(Future.value(ByteData.sublistView(data)));
-            await loader.load();
-          }
-        }
-      }
-    });
-  }
 
   final sampleMarioRossi = Contact(
     id: 'sample-1',
@@ -266,23 +164,31 @@ void main() {
     ),
   ];
 
-  final locales = {'it': const Locale('it'), 'en': const Locale('en')};
+  final locales = {'it-IT': const Locale('it'), 'en-US': const Locale('en')};
 
   testWidgets(
     'Generate all Google Play Store showcase screenshots for Wear OS',
     (tester) async {
-      await loadFonts(tester);
+      await tester.runAsync(ScreenshotFontLoader.loadFonts);
 
       var totalGenerated = 0;
       const canvasDimension = 512.0;
       const logicalDimension = 200.0;
 
       for (final localeEntry in locales.entries) {
-        final langKey = localeEntry.key;
+        final localeKey = localeEntry.key;
         final locale = localeEntry.value;
 
         final outputDir = Directory(
-          _resolveOutputDir('screenshots/play_store/$langKey/wear'),
+          ScreenshotFontLoader.resolveWorkspacePath(
+            p.join(
+              'distribution',
+              'play_store',
+              localeKey,
+              'images',
+              'wearScreenshots',
+            ),
+          ),
         );
         if (!outputDir.existsSync()) {
           outputDir.createSync(recursive: true);
@@ -303,13 +209,13 @@ void main() {
               debugShowCheckedModeBanner: false,
               theme: WearTheme.darkTheme.copyWith(
                 textTheme: WearTheme.darkTheme.textTheme.apply(
-                  fontFamily: 'Segoe UI',
+                  fontFamily: 'Inter',
                 ),
                 elevatedButtonTheme: ElevatedButtonThemeData(
                   style: WearTheme.darkTheme.elevatedButtonTheme.style
                       ?.copyWith(
                         textStyle: const WidgetStatePropertyAll(
-                          TextStyle(fontFamily: 'Segoe UI'),
+                          TextStyle(fontFamily: 'Inter'),
                         ),
                       ),
                 ),
@@ -317,7 +223,7 @@ void main() {
                   style: WearTheme.darkTheme.outlinedButtonTheme.style
                       ?.copyWith(
                         textStyle: const WidgetStatePropertyAll(
-                          TextStyle(fontFamily: 'Segoe UI'),
+                          TextStyle(fontFamily: 'Inter'),
                         ),
                       ),
                 ),
@@ -378,7 +284,7 @@ void main() {
             final bytes = byteData!.buffer.asUint8List();
 
             final targetFile = File(
-              '${outputDir.path}/${scenario.filename}.png',
+              p.join(outputDir.path, '${scenario.filename}.png'),
             );
             await targetFile.writeAsBytes(bytes);
 

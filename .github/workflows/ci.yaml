@@ -21,10 +21,11 @@ jobs:
     outputs:
       flutter: ${{ steps.filter.outputs.flutter }}
       functions: ${{ steps.filter.outputs.functions }}
+      store_assets: ${{ steps.filter.outputs.store_assets }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
 
@@ -35,6 +36,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "flutter=true" >> "$GITHUB_OUTPUT"
             echo "functions=true" >> "$GITHUB_OUTPUT"
+            echo "store_assets=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -45,6 +47,7 @@ jobs:
             if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               echo "flutter=true" >> "$GITHUB_OUTPUT"
               echo "functions=true" >> "$GITHUB_OUTPUT"
+              echo "store_assets=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             CHANGED=$(git diff --name-only "$BEFORE...${{ github.sha }}")
@@ -55,8 +58,9 @@ jobs:
 
           FLUTTER_CHANGED=false
           FUNCTIONS_CHANGED=false
+          STORE_ASSETS_CHANGED=false
 
-          if echo "$CHANGED" | grep -qE '^(pubspec\.yaml|pubspec\.lock|analysis_options\.yaml|shared/|mobile/|wearable/|tool/|\.github/workflows/ci\.yaml)'; then
+          if echo "$CHANGED" | grep -qE '^(pubspec\.yaml|pubspec\.lock|analysis_options\.yaml|dart_test\.yaml|shared/|mobile/|wearable/|tool/|\.github/workflows/ci\.yaml)'; then
             FLUTTER_CHANGED=true
           fi
 
@@ -64,8 +68,13 @@ jobs:
             FUNCTIONS_CHANGED=true
           fi
 
+          if echo "$CHANGED" | grep -qE '^(mobile/test/screenshots/|wearable/test/screenshots/|shared/lib/testing/screenshot_font_loader\.dart|mobile/lib/widgets/previews/|mobile/lib/core/theme/|wearable/lib/core/theme/|mobile/lib/l10n/|wearable/lib/l10n/|mobile/assets/fonts/|mobile/assets/images/play_store_icon\.png|dart_test\.yaml|mobile/dart_test\.yaml|wearable/dart_test\.yaml|\.github/workflows/ci\.yaml)'; then
+            STORE_ASSETS_CHANGED=true
+          fi
+
           echo "flutter=$FLUTTER_CHANGED" >> "$GITHUB_OUTPUT"
           echo "functions=$FUNCTIONS_CHANGED" >> "$GITHUB_OUTPUT"
+          echo "store_assets=$STORE_ASSETS_CHANGED" >> "$GITHUB_OUTPUT"
 
   flutter-checks:
     name: Flutter Quality & Test Suite
@@ -76,10 +85,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up Flutter SDK
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
@@ -109,10 +118,18 @@ jobs:
         run: cd shared && flutter test
 
       - name: 🧪 Run tests (mobile)
-        run: cd mobile && flutter test
+        run: cd mobile && flutter test --exclude-tags=store-assets
 
       - name: 🧪 Run tests (wearable)
-        run: cd wearable && flutter test
+        run: cd wearable && flutter test --exclude-tags=store-assets
+
+      - name: 🖼️ Verify store assets generation (mobile)
+        if: needs.changes.outputs.store_assets == 'true'
+        run: cd mobile && flutter test --tags=store-assets
+
+      - name: ⌚ Verify store assets generation (wearable)
+        if: needs.changes.outputs.store_assets == 'true'
+        run: cd wearable && flutter test --tags=store-assets
 
   functions-checks:
     name: Firebase Functions Quality & Tests
@@ -126,10 +143,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up Node.js 24
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
           cache: npm
